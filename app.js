@@ -115,7 +115,7 @@
     try {
       if (!audioCtx) audioCtx = new AudioContextClass();
       if (audioCtx.state === "suspended") {
-        audioCtx.resume().then(() => fn(audioCtx)).catch(() => {});
+        audioCtx.resume().then(() => fn(audioCtx)).catch(() => { });
       } else {
         fn(audioCtx);
       }
@@ -423,48 +423,45 @@
     return `
       <header class="hud-bar">
         <div class="hud-group">
-          ${
-            state.route !== "cover"
-              ? `<a href="#cover" class="wood-circle-btn wood-circle-btn--icon" data-nav="cover" aria-label="Ke Halaman Cover">
+          ${state.route !== "cover"
+        ? `<a href="#cover" class="wood-circle-btn wood-circle-btn--icon hud-btn-home" data-nav="cover" aria-label="Ke Halaman Cover">
                   <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M12 3L2 11h3v9h5v-6h4v6h5v-9h3L12 3z"/></svg>
                 </a>`
-              : ""
-          }
-          <button type="button" class="wood-circle-btn" id="sound-toggle" aria-pressed="${state.soundEnabled}" aria-label="${state.soundEnabled ? "Matikan efek suara" : "Aktifkan efek suara"}">
+        : ""
+      }
+          <button type="button" class="wood-circle-btn hud-btn-compact" id="sound-toggle" aria-pressed="${state.soundEnabled}" aria-label="${state.soundEnabled ? "Matikan efek suara" : "Aktifkan efek suara"}">
             ${soundIcon}
             <span>${state.soundEnabled ? "Suara" : "Mati"}</span>
           </button>
-          <button type="button" class="wood-circle-btn" id="bgm-toggle" aria-pressed="${state.bgmEnabled}" aria-label="${state.bgmEnabled ? "Matikan musik latar" : "Putar musik latar"}">
+          <button type="button" class="wood-circle-btn hud-btn-compact" id="bgm-toggle" aria-pressed="${state.bgmEnabled}" aria-label="${state.bgmEnabled ? "Matikan musik latar" : "Putar musik latar"}">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
             <span>${state.bgmEnabled ? "Musik On" : "Musik"}</span>
           </button>
-          <button type="button" class="wood-circle-btn wood-circle-btn--speaking" id="read-toggle" aria-pressed="${state.isSpeaking}" aria-label="${state.isSpeaking ? "Hentikan narasi suara" : "Bacakan halaman ini"}">
+          <button type="button" class="wood-circle-btn wood-circle-btn--speaking hud-btn-read" id="read-toggle" aria-pressed="${state.isSpeaking}" aria-label="${state.isSpeaking ? "Hentikan narasi suara" : "Bacakan halaman ini"}">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              ${
-                state.isSpeaking
-                  ? `<rect x="6" y="6" width="12" height="12" rx="2"/>`
-                  : `<path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/>`
-              }
+              ${state.isSpeaking
+        ? `<rect x="6" y="6" width="12" height="12" rx="2"/>`
+        : `<path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/>`
+      }
             </svg>
             <span>${state.isSpeaking ? "Stop" : "Bacakan"}</span>
           </button>
-          <button type="button" class="wood-circle-btn" id="menu-toggle" aria-expanded="false" aria-controls="mobile-drawer">
+          <button type="button" class="wood-circle-btn hud-btn-compact" id="menu-toggle" aria-expanded="false" aria-controls="mobile-drawer" aria-label="Buka peta menu">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
             <span>Menu</span>
           </button>
         </div>
 
-        <div class="hud-group">
-          ${
-            state.route === "cover"
-              ? `<a href="#profil" class="btn btn-parchment btn-small" data-nav="profil">Profil Kita (PGMI 7A)</a>`
-              : showBack
-              ? `<a href="#${backTarget}" class="wood-circle-btn" data-nav="${backTarget}">
+        <div class="hud-group hud-group--right">
+          ${state.route === "cover"
+        ? `<a href="#profil" class="btn btn-parchment btn-small hud-btn-profil" data-nav="profil" aria-label="Profil Kita Kelompok 1 PGMI 7A"><span class="label-desktop">Profil Kita (PGMI 7A)</span><span class="label-mobile">Profil</span></a>`
+        : showBack
+          ? `<a href="#${backTarget}" class="wood-circle-btn hud-btn-back" data-nav="${backTarget}">
                   <svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true"><path d="M13 4L7 10L13 16" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
                   <span>${escapeHtml(backLabel)}</span>
                 </a>`
-              : ""
-          }
+          : ""
+      }
         </div>
       </header>
       ${state.audioNotice ? `<p class="audio-notice" role="status">${escapeHtml(state.audioNotice)}</p>` : ""}
@@ -655,8 +652,8 @@
 
       <section class="menu-stage-grid" aria-label="Menu utama 8 pos belajar">
         ${tiles
-          .map(
-            (t) => `
+        .map(
+          (t) => `
               <a href="#${t.id}" class="wood-menu-tile" data-nav="${t.id}">
                 <div class="wood-menu-face">
                   <span class="wood-menu-badge">${t.badge}</span>
@@ -665,8 +662,8 @@
                 </div>
               </a>
             `
-          )
-          .join("")}
+        )
+        .join("")}
       </section>
     `;
   }
@@ -702,15 +699,15 @@
           <h2 style="text-align:center; margin-top: 8px;">6 Langkah Keterampilan Mengamati</h2>
           <div class="process-icon-strip">
             ${DATA.cp.keterampilan
-              .map(
-                (step, i) => `
+        .map(
+          (step, i) => `
                   <div class="process-chip">
                     <span class="process-num">${i + 1}</span>
                     <strong>${escapeHtml(step.title)}</strong>
                   </div>
                 `
-              )
-              .join("")}
+        )
+        .join("")}
           </div>
 
           <div class="slide-footer-nav">
@@ -720,9 +717,8 @@
             <a href="#tp" class="btn btn-green" data-nav="tp">Lanjut ke TP Tiap Bab</a>
           </div>
 
-          ${
-            state.cpShowFull
-              ? `
+          ${state.cpShowFull
+        ? `
                 <div class="info-box" style="margin-top: 14px;">
                   <h4>Acuan Resmi BSKAP No. 032/H/KR/2024</h4>
                   <p style="font-size:0.88rem;">${escapeHtml(DATA.cp.ringkasan)}</p>
@@ -731,8 +727,8 @@
                   </ul>
                 </div>
               `
-              : ""
-          }
+        : ""
+      }
         </div>
       </div>
     `;
@@ -780,16 +776,16 @@
         <div class="parchment-inner">
           <div class="tp-visual-grid ${state.tpTab === "bab6" ? "tp-visual-grid--2" : ""}">
             ${activeCards
-              .map(
-                (c) => `
+        .map(
+          (c) => `
                   <article class="visual-card">
                     <span class="tp-num-pill">${c.no}</span>
                     ${cartoonArt(c.art, 64)}
                     <p style="font-weight: 600; color: var(--ink-primary);">${escapeHtml(c.text)}</p>
                   </article>
                 `
-              )
-              .join("")}
+        )
+        .join("")}
           </div>
 
           <div class="slide-footer-nav">
@@ -799,9 +795,8 @@
             <a href="#${state.tpTab}" class="btn btn-green" data-nav="${state.tpTab}">Buka Materi ${state.tpTab === "bab5" ? "Bab 5" : "Bab 6"}</a>
           </div>
 
-          ${
-            state.tpShowDetail
-              ? `
+          ${state.tpShowDetail
+        ? `
                 <div class="table-scroll">
                   <table class="data-table">
                     <thead><tr><th>Kode</th><th>Rumusan ABCD</th><th>Level</th></tr></thead>
@@ -819,8 +814,8 @@
                   </table>
                 </div>
               `
-              : ""
-          }
+        : ""
+      }
         </div>
       </div>
     `;
@@ -1042,10 +1037,9 @@
           <button type="button" class="tab-btn ${tab === "sungai" ? "is-active" : ""}" data-b5-feat="sungai">Bagian Sungai (3)</button>
         </div>
 
-        ${
-          tab === "daratan"
-            ? `<div class="pic-grid">${DATA.bab5.daratan.map((d, i) => `<div class="pic-card">${cartoonArt(daratanIcons[i], 54)}<h4>${escapeHtml(d.nama)}</h4><p>${escapeHtml(d.arti)}</p></div>`).join("")}</div>`
-            : tab === "perairan"
+        ${tab === "daratan"
+          ? `<div class="pic-grid">${DATA.bab5.daratan.map((d, i) => `<div class="pic-card">${cartoonArt(daratanIcons[i], 54)}<h4>${escapeHtml(d.nama)}</h4><p>${escapeHtml(d.arti)}</p></div>`).join("")}</div>`
+          : tab === "perairan"
             ? `<div class="pic-grid">${DATA.bab5.perairan.map((d, i) => `<div class="pic-card">${cartoonArt(perairanIcons[i], 54)}<h4>${escapeHtml(d.nama)}</h4><p>${escapeHtml(d.arti)}</p></div>`).join("")}</div>`
             : `<div class="pic-grid">${DATA.bab5.bagianSungai.map((b, i) => `<div class="pic-card">${cartoonArt(i === 0 ? "hulu" : i === 1 ? "river" : "estuary", 56)}<h4>${escapeHtml(b.nama)}</h4><p>${escapeHtml(b.arti)}</p></div>`).join("")}</div>`
         }
@@ -1070,16 +1064,16 @@
         </div>
         <div class="flash-grid">
           ${DATA.bab5.cobaPahami
-            .map((item, i) => {
-              const open = Boolean(state.bab5Flipped[i]);
-              return `
+          .map((item, i) => {
+            const open = Boolean(state.bab5Flipped[i]);
+            return `
                 <button type="button" class="flash-card ${open ? "is-flipped" : ""}" data-b5-flip="${i}" aria-pressed="${open}">
                   <span class="flash-q">${escapeHtml(item.q)}</span>
                   ${open ? `<p class="flash-a">${escapeHtml(item.a)}</p>` : `<span class="flash-hint">Ketuk untuk melihat jawaban</span>`}
                 </button>
               `;
-            })
-            .join("")}
+          })
+          .join("")}
         </div>
       `;
     }
@@ -1096,17 +1090,15 @@
         <div class="parchment-inner">
           ${content}
           <div class="slide-footer-nav">
-            ${
-              state.bab5Slide > 0
-                ? `<button type="button" class="btn btn-wood" id="b5-prev">Sebelumnya</button>`
-                : `<a href="#tp" class="btn btn-parchment btn-small" data-nav="tp">Lihat TP Bab 5</a>`
-            }
+            ${state.bab5Slide > 0
+        ? `<button type="button" class="btn btn-wood" id="b5-prev">Sebelumnya</button>`
+        : `<a href="#tp" class="btn btn-parchment btn-small" data-nav="tp">Lihat TP Bab 5</a>`
+      }
             <span class="tag tag-gold">Kartu ${state.bab5Slide + 1} / ${slides.length}</span>
-            ${
-              state.bab5Slide < slides.length - 1
-                ? `<button type="button" class="btn btn-green" id="b5-next">Lanjut</button>`
-                : `<a href="#games" class="btn btn-green" data-nav="games">Mainkan Games Bab 5</a>`
-            }
+            ${state.bab5Slide < slides.length - 1
+        ? `<button type="button" class="btn btn-green" id="b5-next">Lanjut</button>`
+        : `<a href="#games" class="btn btn-green" data-nav="games">Mainkan Games Bab 5</a>`
+      }
           </div>
         </div>
       </div>
@@ -1211,15 +1203,15 @@
         <div class="lab-grid">
           <div class="hierarchy-rings" role="group" aria-label="Pilih tingkatan wilayah">
             ${DATA.bab6.wilayah
-              .map(
-                (w) => `
+          .map(
+            (w) => `
                   <button type="button" class="ring-btn ${state.bab6Level === w.level ? "is-active" : ""}" data-wilayah-level="${w.level}">
                     <span><strong>${w.level}.</strong> ${escapeHtml(w.nama)}</span>
                     <span class="ring-sub">${escapeHtml(w.pemimpin)}</span>
                   </button>
                 `
-              )
-              .join("")}
+          )
+          .join("")}
           </div>
 
           <div class="info-box">
@@ -1256,16 +1248,16 @@
         <h3 style="margin-bottom: 10px;">Ketuk Kartu untuk Membuka Arti Istilah</h3>
         <div class="flash-grid flash-grid--3" style="margin-bottom: 18px;">
           ${DATA.bab6.glosarium
-            .map((g, i) => {
-              const open = Boolean(state.bab6Flipped[i]);
-              return `
+          .map((g, i) => {
+            const open = Boolean(state.bab6Flipped[i]);
+            return `
                 <button type="button" class="flash-card ${open ? "is-flipped" : ""}" data-glossary="${i}" aria-pressed="${open}">
                   <span class="flash-q">${escapeHtml(g.istilah)}</span>
                   ${open ? `<p class="flash-a">${escapeHtml(g.arti)}</p>` : `<span class="flash-hint">Ketuk untuk arti</span>`}
                 </button>
               `;
-            })
-            .join("")}
+          })
+          .join("")}
         </div>
 
         <div class="info-box">
@@ -1299,17 +1291,15 @@
         <div class="parchment-inner">
           ${content}
           <div class="slide-footer-nav">
-            ${
-              state.bab6Slide > 0
-                ? `<button type="button" class="btn btn-wood" id="b6-prev">Sebelumnya</button>`
-                : `<a href="#tp" class="btn btn-parchment btn-small" data-nav="tp">Lihat TP Bab 6</a>`
-            }
+            ${state.bab6Slide > 0
+        ? `<button type="button" class="btn btn-wood" id="b6-prev">Sebelumnya</button>`
+        : `<a href="#tp" class="btn btn-parchment btn-small" data-nav="tp">Lihat TP Bab 6</a>`
+      }
             <span class="tag tag-gold">Kartu ${state.bab6Slide + 1} / ${slides.length}</span>
-            ${
-              state.bab6Slide < slides.length - 1
-                ? `<button type="button" class="btn btn-green" id="b6-next">Lanjut</button>`
-                : `<a href="#games" class="btn btn-green" data-nav="games">Mainkan Games Bab 6</a>`
-            }
+            ${state.bab6Slide < slides.length - 1
+        ? `<button type="button" class="btn btn-green" id="b6-next">Lanjut</button>`
+        : `<a href="#games" class="btn btn-green" data-nav="games">Mainkan Games Bab 6</a>`
+      }
           </div>
         </div>
       </div>
@@ -1423,19 +1413,18 @@
         <h2 class="quiz-question">${escapeHtml(current.q)}</h2>
         <div class="option-list" role="group" aria-label="Pilihan jawaban">
           ${current.options
-            .map((opt, idx) => {
-              let cls = "";
-              if (answered) {
-                if (idx === current.answer) cls = "is-correct";
-                else if (idx === state.quizSelected) cls = "is-wrong";
-              }
-              return `<button type="button" class="option-btn ${cls}" data-quiz-opt="${idx}" ${answered ? "disabled" : ""}><span class="option-letter">${letters[idx]}</span><span>${escapeHtml(opt)}</span></button>`;
-            })
-            .join("")}
+          .map((opt, idx) => {
+            let cls = "";
+            if (answered) {
+              if (idx === current.answer) cls = "is-correct";
+              else if (idx === state.quizSelected) cls = "is-wrong";
+            }
+            return `<button type="button" class="option-btn ${cls}" data-quiz-opt="${idx}" ${answered ? "disabled" : ""}><span class="option-letter">${letters[idx]}</span><span>${escapeHtml(opt)}</span></button>`;
+          })
+          .join("")}
         </div>
-        ${
-          answered
-            ? `
+        ${answered
+          ? `
               <div class="feedback-box ${ok ? "is-correct" : "is-wrong"}" role="status">
                 <strong>${ok ? "Jawaban Benar!" : "Belum Tepat."}</strong> ${escapeHtml(current.explain)}
               </div>
@@ -1444,7 +1433,7 @@
                 <button type="button" class="btn btn-green" id="quiz-next-btn">${state.quizIndex + 1 < total ? "Soal Berikutnya" : "Lihat Skor Akhir"}</button>
               </div>
             `
-            : ""
+          : ""
         }
       `;
     }
@@ -1472,9 +1461,9 @@
           <h2 id="uraian-title">Latihan Uraian Singkat</h2>
           <div class="pic-grid pic-grid--2" style="margin-top: 10px;">
             ${DATA.quiz.uraian
-              .map((item, idx) => {
-                const open = Boolean(state.essayOpen[idx]);
-                return `
+        .map((item, idx) => {
+          const open = Boolean(state.essayOpen[idx]);
+          return `
                   <div class="info-box">
                     <span class="tag ${item.bab === "Bab 5" ? "tag-green" : "tag-brick"}" style="margin-bottom:6px;">${escapeHtml(item.bab)}</span>
                     <p style="font-weight:700;">${idx + 1}. ${escapeHtml(item.q)}</p>
@@ -1483,8 +1472,8 @@
                     ${open ? `<p style="margin:8px 0 0; font-size:0.88rem; color:var(--green-dark);"><strong>Poin Pembahasan:</strong> ${escapeHtml(item.poin)}</p>` : ""}
                   </div>
                 `;
-              })
-              .join("")}
+        })
+        .join("")}
           </div>
         </div>
       </section>
@@ -1601,15 +1590,15 @@
             <h2 id="compose-disc-title">1. Pilih Topik</h2>
             <div class="prompt-picker" role="group" aria-label="Pilih topik diskusi">
               ${DATA.discussionPrompts
-                .map(
-                  (p) => `
+        .map(
+          (p) => `
                     <button type="button" class="prompt-option ${state.discussionTopic === p.id ? "is-active" : ""}" data-disc-prompt="${p.id}">
                       <span class="tag ${p.bab === "Bab 5" ? "tag-green" : "tag-brick"}">${escapeHtml(p.bab)}</span>
                       <strong>${escapeHtml(p.title)}</strong>
                     </button>
                   `
-                )
-                .join("")}
+        )
+        .join("")}
             </div>
 
             <div class="info-box" style="margin-bottom: 14px;">
@@ -1831,25 +1820,25 @@
             <div class="map-compass-legend"><span>U = Atas | S = Bawah</span><span>B = Kiri | T = Kanan</span></div>
             <div class="map-grid" role="grid" aria-label="Peta lingkungan 5 kali 5 bersimbol">
               ${DATA.games.mapGrid
-                .map((row, r) =>
-                  row
-                    .map((cell, c) => {
-                      const isP = state.mapPos.r === r && state.mapPos.c === c;
-                      const isG = m.goal.r === r && m.goal.c === c;
-                      const isAdj = !state.mapDone && Math.abs(state.mapPos.r - r) + Math.abs(state.mapPos.c - c) === 1;
-                      const cls = [
-                        "map-cell",
-                        cell.type === "water" ? "is-water" : "",
-                        cell.type === "bridge" ? "is-bridge" : "",
-                        isG ? "is-goal" : "",
-                        isP ? "is-player" : "",
-                        isAdj && cell.type !== "water" ? "is-adjacent" : ""
-                      ].join(" ");
-                      return `<div class="${cls}" role="gridcell" data-map-cell="1" data-r="${r}" data-c="${c}"><span class="map-cell-icon" aria-hidden="true">${getMapCellIcon(cell.label)}</span><span>${escapeHtml(cell.label)}</span>${isP ? `<span class="player-token">Bolang</span>` : ""}${isG && !isP ? `<span class="tag tag-green" style="font-size:0.58rem;padding:1px 4px;">Tujuan</span>` : ""}</div>`;
-                    })
-                    .join("")
-                )
-                .join("")}
+          .map((row, r) =>
+            row
+              .map((cell, c) => {
+                const isP = state.mapPos.r === r && state.mapPos.c === c;
+                const isG = m.goal.r === r && m.goal.c === c;
+                const isAdj = !state.mapDone && Math.abs(state.mapPos.r - r) + Math.abs(state.mapPos.c - c) === 1;
+                const cls = [
+                  "map-cell",
+                  cell.type === "water" ? "is-water" : "",
+                  cell.type === "bridge" ? "is-bridge" : "",
+                  isG ? "is-goal" : "",
+                  isP ? "is-player" : "",
+                  isAdj && cell.type !== "water" ? "is-adjacent" : ""
+                ].join(" ");
+                return `<div class="${cls}" role="gridcell" data-map-cell="1" data-r="${r}" data-c="${c}"><span class="map-cell-icon" aria-hidden="true">${getMapCellIcon(cell.label)}</span><span>${escapeHtml(cell.label)}</span>${isP ? `<span class="player-token">Bolang</span>` : ""}${isG && !isP ? `<span class="tag tag-green" style="font-size:0.58rem;padding:1px 4px;">Tujuan</span>` : ""}</div>`;
+              })
+              .join("")
+          )
+          .join("")}
             </div>
           </div>
 
@@ -1891,23 +1880,22 @@
             <button type="button" class="sort-bin-btn" data-sort-pick="perairan" ${state.sortFeedback ? "disabled" : ""}><span>2. Alam: Perairan</span><span class="sort-bin-sub">Sungai, danau, laut</span></button>
             <button type="button" class="sort-bin-btn" data-sort-pick="buatan" ${state.sortFeedback ? "disabled" : ""}><span>3. Buatan Manusia</span><span class="sort-bin-sub">Jembatan, waduk, jalan</span></button>
           </div>
-          ${
-            state.sortFeedback
-              ? `<div class="feedback-box ${state.sortFeedback.ok ? "is-correct" : "is-wrong"}" role="status"><strong>${state.sortFeedback.ok ? "Tepat sekali!" : "Belum tepat."}</strong> ${escapeHtml(state.sortFeedback.text)}</div>
+          ${state.sortFeedback
+          ? `<div class="feedback-box ${state.sortFeedback.ok ? "is-correct" : "is-wrong"}" role="status"><strong>${state.sortFeedback.ok ? "Tepat sekali!" : "Belum tepat."}</strong> ${escapeHtml(state.sortFeedback.text)}</div>
                  <div class="quiz-footer"><span></span><button type="button" class="btn btn-green" id="sort-next-btn">${state.sortIndex + 1 < total ? "Kartu Berikutnya" : "Lihat Skor"}</button></div>`
-              : ""
-          }
+          : ""
+        }
         `;
     } else if (state.gameTab === "ladder") {
       boardHtml = `
         <h2>Susun dari Terbesar (1) ke Terkecil (6)</h2>
         <div class="ladder-list">
           ${state.ladderItems
-            .map((item, idx) => {
-              const exp = DATA.games.wilayahOrder.findIndex((w) => w.id === item.id);
-              const ok = exp === idx;
-              const cls = state.ladderChecked ? (ok ? "is-correct" : "is-wrong") : "";
-              return `
+          .map((item, idx) => {
+            const exp = DATA.games.wilayahOrder.findIndex((w) => w.id === item.id);
+            const ok = exp === idx;
+            const cls = state.ladderChecked ? (ok ? "is-correct" : "is-wrong") : "";
+            return `
                 <div class="ladder-row ${cls}">
                   <div class="ladder-left">
                     <span class="ladder-rank">${idx + 1}</span>
@@ -1919,8 +1907,8 @@
                   </div>
                 </div>
               `;
-            })
-            .join("")}
+          })
+          .join("")}
         </div>
         ${state.ladderChecked ? `<div class="feedback-box ${state.ladderScore === 6 ? "is-correct" : "is-wrong"}" role="status">${state.ladderScore === 6 ? "<strong>Sempurna (6/6)!</strong> Semua urutan tepat!" : `<strong>Skor sementara: ${state.ladderScore}/6 tepat.</strong> Coba perbaiki yang merah!`}</div>` : ""}
         <div class="hud-group" style="margin-top: 14px;">
@@ -1939,22 +1927,21 @@
           <div class="info-box" style="margin-bottom: 14px;"><h4>Kasus di Masyarakat</h4><p style="margin:0; font-size:1rem;">${escapeHtml(item.kasus)}</p></div>
           <div class="option-list">
             ${item.pilihan
-              .map((opt, idx) => {
-                let cls = "";
-                if (answered) {
-                  if (idx === item.answer) cls = "is-correct";
-                  else if (idx === state.roleSelected) cls = "is-wrong";
-                }
-                return `<button type="button" class="option-btn ${cls}" data-role-opt="${idx}" ${answered ? "disabled" : ""}><span class="option-letter">${idx + 1}</span><span>${escapeHtml(opt)}</span></button>`;
-              })
-              .join("")}
+          .map((opt, idx) => {
+            let cls = "";
+            if (answered) {
+              if (idx === item.answer) cls = "is-correct";
+              else if (idx === state.roleSelected) cls = "is-wrong";
+            }
+            return `<button type="button" class="option-btn ${cls}" data-role-opt="${idx}" ${answered ? "disabled" : ""}><span class="option-letter">${idx + 1}</span><span>${escapeHtml(opt)}</span></button>`;
+          })
+          .join("")}
           </div>
-          ${
-            answered
-              ? `<div class="feedback-box ${state.roleSelected === item.answer ? "is-correct" : "is-wrong"}" role="status"><strong>${state.roleSelected === item.answer ? "Tepat!" : "Belum Tepat."}</strong> ${escapeHtml(item.explain)}</div>
+          ${answered
+          ? `<div class="feedback-box ${state.roleSelected === item.answer ? "is-correct" : "is-wrong"}" role="status"><strong>${state.roleSelected === item.answer ? "Tepat!" : "Belum Tepat."}</strong> ${escapeHtml(item.explain)}</div>
                  <div class="quiz-footer"><span></span><button type="button" class="btn btn-green" id="role-next-btn">${state.roleIndex + 1 < total ? "Situasi Berikutnya" : "Lihat Skor"}</button></div>`
-              : ""
-          }
+          : ""
+        }
         `;
     }
 
@@ -2129,9 +2116,9 @@
 
       <div class="member-grid" aria-label="Daftar anggota kelompok">
         ${p.members
-          .map((m, idx) => {
-            const ph = !m.nama || m.nama.startsWith("[");
-            return `
+        .map((m, idx) => {
+          const ph = !m.nama || m.nama.startsWith("[");
+          return `
               <article class="member-card ${ph ? "is-placeholder" : ""}">
                 <div class="member-avatar" aria-hidden="true">${escapeHtml(getInitials(m.nama, idx + 1))}</div>
                 <div>
@@ -2141,8 +2128,8 @@
                 </div>
               </article>
             `;
-          })
-          .join("")}
+        })
+        .join("")}
       </div>
     `;
   }
