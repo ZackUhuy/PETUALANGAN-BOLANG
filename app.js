@@ -1742,7 +1742,7 @@
     state.mapMissionIdx = idx;
     state.mapPos = { r: m.start.r, c: m.start.c };
     state.mapSteps = 0;
-    state.mapMsg = "Tekan Utara, Selatan, Timur, Barat (atau panah keyboard) untuk melangkah.";
+    state.mapMsg = "Ketuk petak di dekat Bolang atau tombol arah untuk melangkah.";
     state.mapDone = false;
   }
 
@@ -1822,8 +1822,13 @@
       const m = DATA.games.mapMissions[state.mapMissionIdx];
       boardHtml = `
         <div class="map-game-layout">
-          <div>
-            <div class="map-compass-legend"><span>Utara = Atas | Selatan = Bawah</span><span>Barat = Kiri | Timur = Kanan</span></div>
+          <div class="map-area-head">
+            <span class="tag tag-green" style="margin-bottom:4px;">Bab 5 | Misi ${state.mapMissionIdx + 1}/3</span>
+            <h2>${escapeHtml(m.title)}</h2>
+          </div>
+
+          <div class="map-area-board">
+            <div class="map-compass-legend"><span>U = Atas | S = Bawah</span><span>B = Kiri | T = Kanan</span></div>
             <div class="map-grid" role="grid" aria-label="Peta lingkungan 5 kali 5 bersimbol">
               ${DATA.games.mapGrid
                 .map((row, r) =>
@@ -1831,19 +1836,29 @@
                     .map((cell, c) => {
                       const isP = state.mapPos.r === r && state.mapPos.c === c;
                       const isG = m.goal.r === r && m.goal.c === c;
-                      const cls = ["map-cell", cell.type === "water" ? "is-water" : "", cell.type === "bridge" ? "is-bridge" : "", isG ? "is-goal" : "", isP ? "is-player" : ""].join(" ");
-                      return `<div class="${cls}" role="gridcell"><span class="map-cell-icon" aria-hidden="true">${getMapCellIcon(cell.label)}</span><span>${escapeHtml(cell.label)}</span>${isP ? `<span class="player-token">Bolang</span>` : ""}${isG && !isP ? `<span class="tag tag-green" style="font-size:0.6rem;padding:1px 5px;">Tujuan</span>` : ""}</div>`;
+                      const isAdj = !state.mapDone && Math.abs(state.mapPos.r - r) + Math.abs(state.mapPos.c - c) === 1;
+                      const cls = [
+                        "map-cell",
+                        cell.type === "water" ? "is-water" : "",
+                        cell.type === "bridge" ? "is-bridge" : "",
+                        isG ? "is-goal" : "",
+                        isP ? "is-player" : "",
+                        isAdj && cell.type !== "water" ? "is-adjacent" : ""
+                      ].join(" ");
+                      return `<div class="${cls}" role="gridcell" data-map-cell="1" data-r="${r}" data-c="${c}"><span class="map-cell-icon" aria-hidden="true">${getMapCellIcon(cell.label)}</span><span>${escapeHtml(cell.label)}</span>${isP ? `<span class="player-token">Bolang</span>` : ""}${isG && !isP ? `<span class="tag tag-green" style="font-size:0.58rem;padding:1px 4px;">Tujuan</span>` : ""}</div>`;
                     })
                     .join("")
                 )
                 .join("")}
             </div>
           </div>
-          <div>
-            <span class="tag tag-green" style="margin-bottom:6px;">Bab 5 | Misi ${state.mapMissionIdx + 1}/3</span>
-            <h2>${escapeHtml(m.title)}</h2>
-            <p>${escapeHtml(m.brief)}</p>
-            <div class="info-box" role="status"><strong>Status Langkah (${state.mapSteps}):</strong> ${escapeHtml(state.mapMsg)}</div>
+
+          <div class="map-area-brief">
+            <p class="map-brief-text">${escapeHtml(m.brief)}</p>
+          </div>
+
+          <div class="map-area-controls">
+            <div class="info-box map-status-box" role="status"><strong>Langkah ${state.mapSteps}:</strong> ${escapeHtml(state.mapMsg)}</div>
             <div class="dpad" aria-label="Kontrol arah mata angin">
               <button type="button" class="dpad-btn dpad-u" data-move="U" aria-label="Gerak ke Utara">Utara</button>
               <button type="button" class="dpad-btn dpad-b" data-move="B" aria-label="Gerak ke Barat">Barat</button>
@@ -1851,7 +1866,7 @@
               <button type="button" class="dpad-btn dpad-t" data-move="T" aria-label="Gerak ke Timur">Timur</button>
               <button type="button" class="dpad-btn dpad-s" data-move="S" aria-label="Gerak ke Selatan">Selatan</button>
             </div>
-            <div class="hud-group">
+            <div class="hud-group map-action-row">
               <button type="button" class="btn btn-parchment btn-small" id="map-reset-btn">Ulangi</button>
               <button type="button" class="btn btn-green btn-small" id="map-next-btn">Ganti Misi (${((state.mapMissionIdx + 1) % 3) + 1}/3)</button>
             </div>
@@ -1969,6 +1984,20 @@
         if (d === "S") moveMapPlayer(1, 0, "Selatan");
         if (d === "B") moveMapPlayer(0, -1, "Barat");
         if (d === "T") moveMapPlayer(0, 1, "Timur");
+      });
+    });
+    document.querySelectorAll("[data-map-cell]").forEach((cellEl) => {
+      cellEl.addEventListener("click", () => {
+        if (state.mapDone) return;
+        const r = Number(cellEl.getAttribute("data-r"));
+        const c = Number(cellEl.getAttribute("data-c"));
+        const dr = r - state.mapPos.r;
+        const dc = c - state.mapPos.c;
+        if (Math.abs(dr) + Math.abs(dc) !== 1) return;
+        if (dr === -1) moveMapPlayer(-1, 0, "Utara");
+        else if (dr === 1) moveMapPlayer(1, 0, "Selatan");
+        else if (dc === -1) moveMapPlayer(0, -1, "Barat");
+        else if (dc === 1) moveMapPlayer(0, 1, "Timur");
       });
     });
     const mr = document.getElementById("map-reset-btn");
