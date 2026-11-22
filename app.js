@@ -200,6 +200,12 @@
     if (!btn) return;
     btn.setAttribute("aria-pressed", String(state.isSpeaking));
     btn.setAttribute("aria-label", state.isSpeaking ? "Hentikan narasi suara" : "Bacakan halaman ini");
+    const svg = btn.querySelector("svg");
+    if (svg) {
+      svg.innerHTML = state.isSpeaking
+        ? `<rect x="6" y="6" width="12" height="12" rx="2"/>`
+        : `<path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/>`;
+    }
     const span = btn.querySelector("span");
     if (span) span.textContent = state.isSpeaking ? "Stop" : "Bacakan";
   }
@@ -357,17 +363,54 @@
       group: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><circle cx="22" cy="24" r="9" fill="#FDBA74" stroke="#4A2107" stroke-width="3"/><circle cx="42" cy="24" r="9" fill="#FDBA74" stroke="#4A2107" stroke-width="3"/><path d="M9 52C9 42 15 37 22 37C29 37 35 42 35 52" fill="#35A847" stroke="#4A2107" stroke-width="3"/><path d="M29 52C29 42 35 37 42 37C49 37 55 42 55 52" fill="#D94E2A" stroke="#4A2107" stroke-width="3"/></svg>`,
       book: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><path d="M8 16C16 14 26 16 32 20C38 16 48 14 56 16V48C48 46 38 48 32 52C26 48 16 46 8 48Z" fill="#FFFDF5" stroke="#4A2107" stroke-width="3" stroke-linejoin="round"/><line x1="32" y1="20" x2="32" y2="52" stroke="#4A2107" stroke-width="3"/><rect x="42" y="16" width="6" height="16" fill="#EF4444" stroke="#4A2107" stroke-width="2"/></svg>`,
       house: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><polygon points="8,30 32,10 56,30" fill="#D94E2A" stroke="#4A2107" stroke-width="3" stroke-linejoin="round"/><rect x="14" y="30" width="36" height="24" fill="#FFF5D6" stroke="#4A2107" stroke-width="3"/><rect x="27" y="40" width="10" height="14" fill="#9B5218" stroke="#4A2107" stroke-width="2.5"/><rect x="18" y="35" width="7" height="7" fill="#60A5FA" stroke="#4A2107" stroke-width="2"/><rect x="39" y="35" width="7" height="7" fill="#60A5FA" stroke="#4A2107" stroke-width="2"/></svg>`,
-      school: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><rect x="8" y="28" width="48" height="26" fill="#FEF3C7" stroke="#4A2107" stroke-width="3"/><polygon points="6,28 32,12 58,28" fill="#DC2626" stroke="#4A2107" stroke-width="3"/><rect x="26" y="38" width="12" height="16" fill="#9B5218" stroke="#4A2107" stroke-width="2.5"/><line x1="32" y1="4" x2="32" y2="12" stroke="#4A2107" stroke-width="2.5"/><rect x="32" y="4" width="10" height="6" fill="#EF4444" stroke="#4A2107" stroke-width="1.5"/></svg>`,
+      houseBuilding: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><rect x="32" y="12" width="24" height="44" rx="2" fill="#93C5FD" stroke="#4A2107" stroke-width="2.8"/><rect x="37" y="18" width="5" height="6" fill="#FFFFFF" stroke="#4A2107" stroke-width="1.5"/><rect x="46" y="18" width="5" height="6" fill="#FFFFFF" stroke="#4A2107" stroke-width="1.5"/><rect x="37" y="28" width="5" height="6" fill="#FFFFFF" stroke="#4A2107" stroke-width="1.5"/><rect x="46" y="28" width="5" height="6" fill="#FFFFFF" stroke="#4A2107" stroke-width="1.5"/><rect x="41" y="42" width="7" height="14" fill="#1E3A8A" stroke="#4A2107" stroke-width="1.8"/><polygon points="6,36 22,22 38,36" fill="#D94E2A" stroke="#4A2107" stroke-width="2.8" stroke-linejoin="round"/><rect x="10" y="36" width="24" height="20" fill="#FFF5D6" stroke="#4A2107" stroke-width="2.8"/><rect x="18" y="44" width="8" height="12" fill="#9B5218" stroke="#4A2107" stroke-width="2"/></svg>`,
+      school: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><rect x="8" y="28" width="48" height="26" fill="#FEF3C7" stroke="#4A2107" stroke-width="3"/><polygon points="6,28 32,12 58,28" fill="#DC2626" stroke="#4A2107" stroke-width="3" stroke-linejoin="round"/><rect x="26" y="38" width="12" height="16" fill="#9B5218" stroke="#4A2107" stroke-width="2.5"/><rect x="13" y="35" width="8" height="8" fill="#60A5FA" stroke="#4A2107" stroke-width="1.8"/><rect x="43" y="35" width="8" height="8" fill="#60A5FA" stroke="#4A2107" stroke-width="1.8"/><line x1="32" y1="3" x2="32" y2="12" stroke="#4A2107" stroke-width="2.5"/><rect x="32" y="3" width="12" height="4" fill="#EF4444" stroke="#4A2107" stroke-width="1.4"/><rect x="32" y="7" width="12" height="4" fill="#FFFFFF" stroke="#4A2107" stroke-width="1.4"/></svg>`,
+      titleSign: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><rect x="28" y="42" width="8" height="16" rx="2" fill="#9B5218" stroke="#4A2107" stroke-width="2.5"/><rect x="6" y="14" width="52" height="30" rx="8" fill="#C67A30" stroke="#4A2107" stroke-width="3"/><rect x="12" y="20" width="40" height="18" rx="4" fill="#FFF5D6" stroke="#4A2107" stroke-width="2"/><line x1="18" y1="26" x2="46" y2="26" stroke="#B83B1A" stroke-width="3.5" stroke-linecap="round"/><line x1="22" y1="33" x2="42" y2="33" stroke="#8C4514" stroke-width="2.5" stroke-linecap="round"/></svg>`,
+      floorplan: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><rect x="6" y="10" width="52" height="44" rx="6" fill="#FFFDF5" stroke="#4A2107" stroke-width="3"/><rect x="10" y="14" width="22" height="18" fill="#DCFCE7" stroke="#4A2107" stroke-width="2"/><rect x="32" y="14" width="22" height="18" fill="#FCECE6" stroke="#4A2107" stroke-width="2"/><rect x="10" y="32" width="26" height="18" fill="#FFF5D6" stroke="#4A2107" stroke-width="2"/><rect x="36" y="32" width="18" height="18" fill="#DCF2FC" stroke="#4A2107" stroke-width="2"/><rect x="14" y="18" width="9" height="10" rx="2" fill="#60A5FA" stroke="#4A2107" stroke-width="1.4"/><path d="M47 19C43.5 19 41 21.5 41 25C41 29.5 47 35 47 35C47 35 53 29.5 53 25C53 21.5 50.5 19 47 19Z" fill="#EF4444" stroke="#4A2107" stroke-width="2"/><circle cx="47" cy="25" r="2.2" fill="#FFFFFF"/></svg>`,
+      denahMap: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><path d="M6 16C14 14 26 15 32 19C38 15 50 14 58 16V49C50 47 38 48 32 52C26 48 14 47 6 49Z" fill="#FFFDF5" stroke="#4A2107" stroke-width="3" stroke-linejoin="round"/><line x1="32" y1="19" x2="32" y2="52" stroke="#4A2107" stroke-width="2.5"/><rect x="11" y="23" width="16" height="18" fill="#FFF5D6" stroke="#4A2107" stroke-width="1.8"/><line x1="19" y1="23" x2="19" y2="41" stroke="#4A2107" stroke-width="1.5"/><line x1="11" y1="32" x2="27" y2="32" stroke="#4A2107" stroke-width="1.5"/><rect x="37" y="23" width="16" height="18" rx="2" fill="#BAE6FD" stroke="#4A2107" stroke-width="1.8"/><path d="M39 36 Q44 26 51 31 L51 39 L39 39Z" fill="#4ADE80"/><circle cx="48" cy="28" r="2.6" fill="#EF4444" stroke="#4A2107" stroke-width="1.2"/></svg>`,
+      drawmap: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><rect x="6" y="10" width="42" height="44" rx="5" fill="#FFFDF5" stroke="#4A2107" stroke-width="3"/><rect x="12" y="18" width="14" height="12" fill="#DCFCE7" stroke="#4A2107" stroke-width="1.8"/><rect x="26" y="18" width="16" height="12" fill="#FFF5D6" stroke="#4A2107" stroke-width="1.8"/><rect x="12" y="30" width="30" height="16" fill="#DCF2FC" stroke="#4A2107" stroke-width="1.8"/><g transform="translate(46,38) rotate(-38)"><rect x="-4" y="-18" width="8" height="24" rx="1.5" fill="#FFD54F" stroke="#4A2107" stroke-width="2"/><polygon points="-4,6 4,6 0,14" fill="#FDBA74" stroke="#4A2107" stroke-width="1.8"/><rect x="-4" y="-22" width="8" height="5" rx="1.5" fill="#EF4444" stroke="#4A2107" stroke-width="1.8"/></g></svg>`,
+      hierarchy: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><rect x="18" y="6" width="28" height="13" rx="4" fill="#D94E2A" stroke="#4A2107" stroke-width="2.5"/><line x1="25" y1="12.5" x2="39" y2="12.5" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/><line x1="32" y1="19" x2="32" y2="25" stroke="#4A2107" stroke-width="2.5"/><rect x="12" y="25" width="40" height="13" rx="4" fill="#FFD54F" stroke="#4A2107" stroke-width="2.5"/><line x1="21" y1="31.5" x2="43" y2="31.5" stroke="#4A2107" stroke-width="2.5" stroke-linecap="round"/><line x1="32" y1="38" x2="32" y2="44" stroke="#4A2107" stroke-width="2.5"/><rect x="6" y="44" width="52" height="14" rx="4" fill="#35A847" stroke="#4A2107" stroke-width="2.5"/><line x1="16" y1="51" x2="48" y2="51" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/></svg>`,
+      leaders: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><circle cx="14" cy="24" r="7" fill="#FDBA74" stroke="#4A2107" stroke-width="2.2"/><rect x="7" y="14" width="14" height="5" rx="2" fill="#1F2937" stroke="#4A2107" stroke-width="1.6"/><path d="M5 50C5 40 9 36 14 36C19 36 23 40 23 50Z" fill="#C8A265" stroke="#4A2107" stroke-width="2.2"/><circle cx="50" cy="24" r="7" fill="#FDBA74" stroke="#4A2107" stroke-width="2.2"/><path d="M42 18Q50 11 58 18Z" fill="#1E293B" stroke="#4A2107" stroke-width="1.6"/><path d="M41 50C41 40 45 36 50 36C55 36 59 40 59 50Z" fill="#FFFFFF" stroke="#4A2107" stroke-width="2.2"/><circle cx="32" cy="21" r="8.5" fill="#FDBA74" stroke="#4A2107" stroke-width="2.5"/><path d="M22 16Q32 9 42 16Z" fill="#75360C" stroke="#4A2107" stroke-width="2"/><path d="M20 53C20 42 25 36 32 36C39 36 44 42 44 53Z" fill="#1A5FB4" stroke="#4A2107" stroke-width="2.5"/></svg>`,
+      services: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><polygon points="4,28 19,14 34,28" fill="#D94E2A" stroke="#4A2107" stroke-width="2.5" stroke-linejoin="round"/><rect x="7" y="28" width="24" height="26" fill="#FFF5D6" stroke="#4A2107" stroke-width="2.5"/><rect x="15" y="40" width="8" height="14" fill="#9B5218" stroke="#4A2107" stroke-width="2"/><rect x="33" y="22" width="27" height="32" rx="4" fill="#FFFFFF" stroke="#4A2107" stroke-width="2.5"/><rect x="44" y="27" width="5" height="15" rx="1" fill="#DC2626"/><rect x="39" y="32" width="15" height="5" rx="1" fill="#DC2626"/><rect x="42" y="45" width="9" height="9" fill="#60A5FA" stroke="#4A2107" stroke-width="1.8"/></svg>`,
+      rolecard: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><rect x="8" y="14" width="28" height="38" rx="5" fill="#BAE6FD" stroke="#4A2107" stroke-width="2.8" transform="rotate(-10 22 33)"/><rect x="26" y="12" width="28" height="38" rx="5" fill="#FFF5D6" stroke="#4A2107" stroke-width="2.8" transform="rotate(8 40 31)"/><path d="M35 23C35 19.5 37.5 18 40.5 18C43.5 18 46 20 46 23C46 26 42 27 41 30" fill="none" stroke="#D94E2A" stroke-width="3.8" stroke-linecap="round"/><circle cx="41" cy="36" r="2.4" fill="#D94E2A"/></svg>`,
       mountain: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="12" fill="#BAE6FD" stroke="#4A2107" stroke-width="2.5"/><polygon points="8,54 28,16 48,54" fill="#22C55E" stroke="#4A2107" stroke-width="2.8" stroke-linejoin="round"/><polygon points="28,54 44,24 58,54" fill="#16A34A" stroke="#4A2107" stroke-width="2.8" stroke-linejoin="round"/><polygon points="22,28 28,16 34,28 28,25" fill="#FFFFFF"/></svg>`,
       hill: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="12" fill="#BAE6FD" stroke="#4A2107" stroke-width="2.5"/><path d="M4 54 Q22 20 42 54Z" fill="#4ADE80" stroke="#4A2107" stroke-width="2.5"/><path d="M24 54 Q44 26 60 54Z" fill="#22C55E" stroke="#4A2107" stroke-width="2.5"/><circle cx="48" cy="16" r="6" fill="#FFD54F" stroke="#4A2107" stroke-width="2"/></svg>`,
+      valley: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="12" fill="#BAE6FD"/><path d="M4 20 L24 44 L40 44 L60 20 L60 48 Q60 60 48 60 L16 60 Q4 60 4 48Z" fill="#22C55E" stroke="#4A2107" stroke-width="2.2" stroke-linejoin="round"/><path d="M24 44 L40 44 L44 60 L20 60Z" fill="#86EFAC"/><path d="M30 44 Q32 52 33 59" fill="none" stroke="#38BDF8" stroke-width="4" stroke-linecap="round"/><rect x="4" y="4" width="56" height="56" rx="12" fill="none" stroke="#4A2107" stroke-width="2.5"/></svg>`,
+      lowland: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="12" fill="#BAE6FD"/><circle cx="48" cy="17" r="6" fill="#FFD54F" stroke="#4A2107" stroke-width="2"/><path d="M4 37 H60 V48 Q60 60 48 60 H16 Q4 60 4 48Z" fill="#4ADE80" stroke="#4A2107" stroke-width="2.2"/><line x1="12" y1="48" x2="52" y2="48" stroke="#16A34A" stroke-width="2.5" stroke-linecap="round"/><rect x="17" y="30" width="3" height="8" fill="#9B5218"/><circle cx="18.5" cy="27" r="6" fill="#16A34A" stroke="#4A2107" stroke-width="1.8"/><rect x="33" y="31" width="3" height="7" fill="#9B5218"/><circle cx="34.5" cy="28" r="5" fill="#22C55E" stroke="#4A2107" stroke-width="1.8"/><rect x="4" y="4" width="56" height="56" rx="12" fill="none" stroke="#4A2107" stroke-width="2.5"/></svg>`,
+      cape: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="12" fill="#0284C7"/><path d="M4 16 Q4 12 16 14 Q34 21 50 32 Q34 43 16 50 Q4 52 4 48Z" fill="#FDE68A" stroke="#4A2107" stroke-width="2.2"/><path d="M4 18 L17 19 Q30 24 43 32 Q30 40 17 45 L4 46Z" fill="#22C55E" stroke="#4A2107" stroke-width="2"/><path d="M44 18 Q50 15 55 18 M44 47 Q50 44 55 47" fill="none" stroke="#BAE6FD" stroke-width="2.5" stroke-linecap="round"/><rect x="4" y="4" width="56" height="56" rx="12" fill="none" stroke="#4A2107" stroke-width="2.5"/></svg>`,
+      beach: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="12" fill="#7DD3FC"/><path d="M4 34 H60 V48 Q60 60 48 60 H16 Q4 60 4 48Z" fill="#0284C7"/><path d="M4 44 Q32 34 60 46 V48 Q60 60 48 60 H16 Q4 60 4 48Z" fill="#FDE68A" stroke="#4A2107" stroke-width="2"/><circle cx="17" cy="17" r="6" fill="#FFD54F" stroke="#4A2107" stroke-width="2"/><path d="M46 49 Q43 34 48 22" fill="none" stroke="#9B5218" stroke-width="3.5" stroke-linecap="round"/><path d="M48 22 Q39 19 36 25 M48 22 Q45 13 52 14 M48 22 Q56 18 57 25" fill="none" stroke="#16A34A" stroke-width="3.2" stroke-linecap="round"/><rect x="4" y="4" width="56" height="56" rx="12" fill="none" stroke="#4A2107" stroke-width="2.5"/></svg>`,
       water: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="12" fill="#38BDF8" stroke="#4A2107" stroke-width="2.5"/><path d="M10 26 Q20 18 32 26 T54 26" fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round"/><path d="M10 39 Q20 31 32 39 T54 39" fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round"/><path d="M10 50 Q20 43 32 50 T54 50" fill="none" stroke="#BAE6FD" stroke-width="3" stroke-linecap="round"/></svg>`,
-      beach: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="12" fill="#7DD3FC" stroke="#4A2107" stroke-width="2.5"/><rect x="4" y="34" width="56" height="26" rx="8" fill="#0284C7"/><path d="M4 44 Q32 34 60 48 L60 60 L4 60Z" fill="#FDE68A" stroke="#4A2107" stroke-width="2"/><circle cx="46" cy="18" r="7" fill="#FFD54F" stroke="#4A2107" stroke-width="2"/></svg>`,
-      bridge: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="12" fill="#BAE6FD" stroke="#4A2107" stroke-width="2.5"/><rect x="4" y="42" width="56" height="18" fill="#38BDF8"/><path d="M8 40 H56" stroke="#75360C" stroke-width="5" stroke-linecap="round"/><path d="M14 40 Q32 18 50 40" fill="none" stroke="#B83B1A" stroke-width="4"/></svg>`,
-      road: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="12" fill="#86EFAC" stroke="#4A2107" stroke-width="2.5"/><polygon points="22,60 28,8 36,8 42,60" fill="#475569" stroke="#4A2107" stroke-width="2.5"/><line x1="32" y1="14" x2="32" y2="54" stroke="#FFD54F" stroke-width="3" stroke-dasharray="6 6"/></svg>`,
-      park: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="12" fill="#DCFCE7" stroke="#4A2107" stroke-width="2.5"/><rect x="29" y="34" width="6" height="18" fill="#9B5218" stroke="#4A2107" stroke-width="2"/><circle cx="32" cy="24" r="14" fill="#22C55E" stroke="#4A2107" stroke-width="2.8"/></svg>`,
+      river: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="12" fill="#86EFAC"/><path d="M24 6 C14 18 48 26 38 40 C30 50 22 54 26 58" fill="none" stroke="#0284C7" stroke-width="13" stroke-linecap="round"/><path d="M24 6 C14 18 48 26 38 40 C30 50 22 54 26 58" fill="none" stroke="#7DD3FC" stroke-width="3.8" stroke-dasharray="6 6" stroke-linecap="round"/><rect x="4" y="4" width="56" height="56" rx="12" fill="none" stroke="#4A2107" stroke-width="2.5"/></svg>`,
+      lake: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="12" fill="#4ADE80" stroke="#4A2107" stroke-width="2.5"/><ellipse cx="32" cy="33" rx="20" ry="14" fill="#0284C7" stroke="#4A2107" stroke-width="2.4"/><path d="M20 31 Q26 28 32 31 T44 31" fill="none" stroke="#BAE6FD" stroke-width="2.5" stroke-linecap="round"/><path d="M24 38 Q30 35 38 38" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+      swamp: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="12" fill="#D1FAE5"/><path d="M4 34 H60 V48 Q60 60 48 60 H16 Q4 60 4 48Z" fill="#0E7490" stroke="#4A2107" stroke-width="2"/><ellipse cx="24" cy="48" rx="9" ry="4" fill="#22C55E" stroke="#14532D" stroke-width="1.6"/><ellipse cx="44" cy="51" rx="7" ry="3.5" fill="#4ADE80" stroke="#14532D" stroke-width="1.6"/><path d="M16 40 L14 18 M20 40 L23 22 M46 40 L48 18 M50 40 L53 24" stroke="#15803D" stroke-width="2.8" stroke-linecap="round"/><rect x="12" y="15" width="4" height="9" rx="2" fill="#78350F"/><rect x="46" y="15" width="4" height="9" rx="2" fill="#78350F"/><rect x="4" y="4" width="56" height="56" rx="12" fill="none" stroke="#4A2107" stroke-width="2.5"/></svg>`,
+      sea: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="12" fill="#BAE6FD"/><path d="M4 25 H60 V48 Q60 60 48 60 H16 Q4 60 4 48Z" fill="#0369A1" stroke="#4A2107" stroke-width="2.2"/><path d="M9 35 Q16.5 29 24 35 T39 35 T55 35" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/><path d="M9 47 Q16.5 41 24 47 T39 47 T55 47" fill="none" stroke="#7DD3FC" stroke-width="3" stroke-linecap="round"/><rect x="4" y="4" width="56" height="56" rx="12" fill="none" stroke="#4A2107" stroke-width="2.5"/></svg>`,
+      bay: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="12" fill="#0284C7"/><path d="M16 4 H48 Q60 4 60 16 V19 C38 18 24 22 24 32 C24 42 38 46 60 45 V48 Q60 60 48 60 H16 Q4 60 4 48 V16 Q4 4 16 4Z" fill="#22C55E" stroke="#4A2107" stroke-width="2.2" stroke-linejoin="round"/><path d="M34 32 Q40 29 46 32 T56 32" fill="none" stroke="#BAE6FD" stroke-width="2.6" stroke-linecap="round"/><rect x="4" y="4" width="56" height="56" rx="12" fill="none" stroke="#4A2107" stroke-width="2.5"/></svg>`,
+      strait: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="12" fill="#0284C7"/><path d="M4 16 Q4 13 18 18 Q25 32 18 46 Q4 51 4 48Z" fill="#22C55E" stroke="#4A2107" stroke-width="2.2"/><path d="M60 16 Q60 13 46 18 Q39 32 46 46 Q60 51 60 48Z" fill="#16A34A" stroke="#4A2107" stroke-width="2.2"/><path d="M32 14 V50" fill="none" stroke="#BAE6FD" stroke-width="3.2" stroke-dasharray="6 6" stroke-linecap="round"/><rect x="4" y="4" width="56" height="56" rx="12" fill="none" stroke="#4A2107" stroke-width="2.5"/></svg>`,
+      hulu: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="12" fill="#BAE6FD"/><polygon points="8,58 32,12 56,58" fill="#22C55E" stroke="#4A2107" stroke-width="2.4" stroke-linejoin="round"/><path d="M32 22 C28 32 38 40 31 58" fill="none" stroke="#0284C7" stroke-width="6" stroke-linecap="round"/><circle cx="32" cy="22" r="4" fill="#38BDF8" stroke="#FFFFFF" stroke-width="1.5"/><rect x="4" y="4" width="56" height="56" rx="12" fill="none" stroke="#4A2107" stroke-width="2.5"/></svg>`,
+      estuary: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="12" fill="#0369A1"/><path d="M16 4 H26 Q25 27 14 38 H4 V16 Q4 4 16 4Z" fill="#22C55E" stroke="#4A2107" stroke-width="2.2"/><path d="M48 4 H38 Q39 27 50 38 H60 V16 Q60 4 48 4Z" fill="#16A34A" stroke="#4A2107" stroke-width="2.2"/><path d="M32 10 V36" stroke="#7DD3FC" stroke-width="4" stroke-linecap="round"/><path d="M12 49 Q22 44 32 49 T52 49" fill="none" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round"/><rect x="4" y="4" width="56" height="56" rx="12" fill="none" stroke="#4A2107" stroke-width="2.5"/></svg>`,
+      bridge: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="12" fill="#BAE6FD"/><path d="M4 42 H60 V48 Q60 60 48 60 H16 Q4 60 4 48Z" fill="#38BDF8"/><path d="M8 40 H56" stroke="#75360C" stroke-width="5" stroke-linecap="round"/><path d="M14 40 Q32 18 50 40" fill="none" stroke="#B83B1A" stroke-width="4"/><rect x="4" y="4" width="56" height="56" rx="12" fill="none" stroke="#4A2107" stroke-width="2.5"/></svg>`,
+      dam: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="12" fill="#BAE6FD"/><rect x="4" y="20" width="56" height="16" fill="#0284C7"/><polygon points="8,30 56,30 51,54 13,54" fill="#CBD5E1" stroke="#4A2107" stroke-width="2.4" stroke-linejoin="round"/><rect x="22" y="30" width="8" height="22" fill="#38BDF8"/><rect x="34" y="30" width="8" height="22" fill="#38BDF8"/><path d="M16 54 Q32 48 48 54" fill="none" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round"/><rect x="4" y="4" width="56" height="56" rx="12" fill="none" stroke="#4A2107" stroke-width="2.5"/></svg>`,
+      road: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="12" fill="#86EFAC"/><polygon points="22,60 28,8 36,8 42,60" fill="#475569" stroke="#4A2107" stroke-width="2.4"/><line x1="32" y1="14" x2="32" y2="54" stroke="#FFD54F" stroke-width="3" stroke-dasharray="6 6"/><rect x="4" y="4" width="56" height="56" rx="12" fill="none" stroke="#4A2107" stroke-width="2.5"/></svg>`,
+      flyover: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="12" fill="#BAE6FD"/><path d="M4 47 H60 V48 Q60 60 48 60 H16 Q4 60 4 48Z" fill="#4ADE80"/><rect x="16" y="33" width="7" height="20" fill="#94A3B8" stroke="#4A2107" stroke-width="2"/><rect x="41" y="33" width="7" height="20" fill="#94A3B8" stroke="#4A2107" stroke-width="2"/><rect x="4" y="22" width="56" height="12" fill="#475569" stroke="#4A2107" stroke-width="2.4"/><line x1="10" y1="28" x2="54" y2="28" stroke="#FFD54F" stroke-width="2.8" stroke-dasharray="6 5"/><rect x="4" y="4" width="56" height="56" rx="12" fill="none" stroke="#4A2107" stroke-width="2.5"/></svg>`,
+      tunnel: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="12" fill="#BAE6FD"/><path d="M4 48 Q32 8 60 48 Q60 60 48 60 H16 Q4 60 4 48Z" fill="#22C55E" stroke="#4A2107" stroke-width="2.2"/><path d="M18 54 V39 A14 14 0 0 1 46 39 V54Z" fill="#CBD5E1" stroke="#4A2107" stroke-width="2.4"/><path d="M22 54 V40 A10 10 0 0 1 42 40 V54Z" fill="#1E293B"/><polygon points="24,60 28,44 36,44 40,60" fill="#475569"/><line x1="32" y1="47" x2="32" y2="57" stroke="#FFD54F" stroke-width="2.4" stroke-dasharray="3 3"/><rect x="4" y="4" width="56" height="56" rx="12" fill="none" stroke="#4A2107" stroke-width="2.5"/></svg>`,
+      park: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="12" fill="#DCFCE7" stroke="#4A2107" stroke-width="2.5"/><rect x="18" y="32" width="6" height="20" fill="#9B5218" stroke="#4A2107" stroke-width="2"/><circle cx="21" cy="22" r="12" fill="#22C55E" stroke="#4A2107" stroke-width="2.5"/><rect x="33" y="40" width="21" height="5" rx="2" fill="#C67A30" stroke="#4A2107" stroke-width="1.8"/><line x1="36" y1="45" x2="36" y2="52" stroke="#4A2107" stroke-width="2.2"/><line x1="51" y1="45" x2="51" y2="52" stroke="#4A2107" stroke-width="2.2"/><circle cx="44" cy="32" r="3" fill="#EF4444"/><circle cx="51" cy="34" r="2.6" fill="#FFD54F"/></svg>`,
+      info: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><path d="M24 54 L32 22 L40 54" fill="none" stroke="#4A2107" stroke-width="3.2" stroke-linejoin="round"/><line x1="27" y1="42" x2="37" y2="42" stroke="#4A2107" stroke-width="2.8"/><line x1="29" y1="33" x2="35" y2="33" stroke="#4A2107" stroke-width="2.6"/><circle cx="32" cy="20" r="5" fill="#EF4444" stroke="#4A2107" stroke-width="2.4"/><path d="M21 14 A14 14 0 0 0 21 28 M43 14 A14 14 0 0 1 43 28" fill="none" stroke="#0284C7" stroke-width="3" stroke-linecap="round"/><path d="M14 9 A22 22 0 0 0 14 33 M50 9 A22 22 0 0 1 50 33" fill="none" stroke="#38BDF8" stroke-width="3" stroke-linecap="round"/></svg>`,
+      market: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><rect x="10" y="28" width="44" height="26" fill="#FFF5D6" stroke="#4A2107" stroke-width="2.8"/><rect x="10" y="42" width="44" height="12" fill="#C67A30" stroke="#4A2107" stroke-width="2.4"/><polygon points="6,28 12,12 52,12 58,28" fill="#EF4444" stroke="#4A2107" stroke-width="2.8" stroke-linejoin="round"/><polygon points="18,28 21,12 31,12 30,28" fill="#FFFFFF"/><polygon points="40,28 41,12 50,12 53,28" fill="#FFFFFF"/><circle cx="21" cy="36" r="4" fill="#F59E0B" stroke="#4A2107" stroke-width="1.6"/><circle cx="32" cy="36" r="4" fill="#22C55E" stroke="#4A2107" stroke-width="1.6"/><circle cx="43" cy="36" r="4" fill="#EF4444" stroke="#4A2107" stroke-width="1.6"/></svg>`,
+      neighborhood: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><polygon points="4,36 16,24 28,36" fill="#F59E0B" stroke="#4A2107" stroke-width="2.2" stroke-linejoin="round"/><rect x="7" y="36" width="18" height="18" fill="#FFF5D6" stroke="#4A2107" stroke-width="2.2"/><polygon points="36,36 48,24 60,36" fill="#22C55E" stroke="#4A2107" stroke-width="2.2" stroke-linejoin="round"/><rect x="39" y="36" width="18" height="18" fill="#FFF5D6" stroke="#4A2107" stroke-width="2.2"/><polygon points="18,30 32,14 46,30" fill="#D94E2A" stroke="#4A2107" stroke-width="2.6" stroke-linejoin="round"/><rect x="21" y="30" width="22" height="24" fill="#FFFDF5" stroke="#4A2107" stroke-width="2.6"/><rect x="28" y="42" width="8" height="12" fill="#9B5218" stroke="#4A2107" stroke-width="2"/></svg>`,
       leader: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><circle cx="32" cy="24" r="12" fill="#FDBA74" stroke="#4A2107" stroke-width="3"/><path d="M18 18 Q32 8 46 18Z" fill="#75360C" stroke="#4A2107" stroke-width="2.5"/><circle cx="28" cy="24" r="2" fill="#2B1A0E"/><circle cx="36" cy="24" r="2" fill="#2B1A0E"/><path d="M28 29 Q32 32 36 29" fill="none" stroke="#2B1A0E" stroke-width="2" stroke-linecap="round"/><path d="M14 54 C14 42 22 37 32 37 C42 37 50 42 50 54Z" fill="#1A5FB4" stroke="#4A2107" stroke-width="3"/></svg>`,
+      leaderVillage: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><circle cx="32" cy="25" r="12" fill="#FDBA74" stroke="#4A2107" stroke-width="3"/><rect x="20" y="9" width="24" height="9" rx="3" fill="#1F2937" stroke="#4A2107" stroke-width="2.4"/><circle cx="28" cy="25" r="2" fill="#2B1A0E"/><circle cx="36" cy="25" r="2" fill="#2B1A0E"/><path d="M28 30 Q32 33 36 30" fill="none" stroke="#2B1A0E" stroke-width="2" stroke-linecap="round"/><path d="M14 55 C14 43 22 38 32 38 C42 38 50 43 50 55Z" fill="#C8A265" stroke="#4A2107" stroke-width="3"/><circle cx="39" cy="46" r="2.5" fill="#FFD54F" stroke="#4A2107" stroke-width="1.3"/></svg>`,
+      leaderMayor: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><circle cx="32" cy="26" r="12" fill="#FDBA74" stroke="#4A2107" stroke-width="3"/><path d="M17 19 L22 9 H42 L47 19Z" fill="#1E293B" stroke="#4A2107" stroke-width="2.4" stroke-linejoin="round"/><rect x="20" y="16" width="24" height="3.5" fill="#FFD54F"/><circle cx="28" cy="26" r="2" fill="#2B1A0E"/><circle cx="36" cy="26" r="2" fill="#2B1A0E"/><path d="M28 31 Q32 34 36 31" fill="none" stroke="#2B1A0E" stroke-width="2" stroke-linecap="round"/><path d="M14 56 C14 44 22 39 32 39 C42 39 50 44 50 56Z" fill="#FFFFFF" stroke="#4A2107" stroke-width="3"/><circle cx="32" cy="46" r="3" fill="#FFD54F" stroke="#4A2107" stroke-width="1.5"/></svg>`,
       village: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="12" fill="#BAE6FD" stroke="#4A2107" stroke-width="2.5"/><path d="M4 42 Q32 30 60 42 L60 60 L4 60Z" fill="#4ADE80" stroke="#4A2107" stroke-width="2"/><polygon points="16,38 32,20 48,38" fill="#B83B1A" stroke="#4A2107" stroke-width="2.5"/><rect x="21" y="38" width="22" height="16" fill="#FFF5D6" stroke="#4A2107" stroke-width="2.5"/></svg>`,
-      sun: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><circle cx="32" cy="32" r="14" fill="#FFD54F" stroke="#4A2107" stroke-width="3"/><g stroke="#F59E0B" stroke-width="4" stroke-linecap="round"><line x1="32" y1="6" x2="32" y2="12"/><line x1="32" y1="52" x2="32" y2="58"/><line x1="6" y1="32" x2="12" y2="32"/><line x1="52" y1="32" x2="58" y2="32"/><line x1="14" y1="14" x2="18" y2="18"/><line x1="46" y1="46" x2="50" y2="50"/><line x1="50" y1="14" x2="46" y2="18"/><line x1="18" y1="46" x2="14" y2="50"/></g></svg>`
+      sun: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><circle cx="32" cy="32" r="14" fill="#FFD54F" stroke="#4A2107" stroke-width="3"/><g stroke="#F59E0B" stroke-width="4" stroke-linecap="round"><line x1="32" y1="6" x2="32" y2="12"/><line x1="32" y1="52" x2="32" y2="58"/><line x1="6" y1="32" x2="12" y2="32"/><line x1="52" y1="32" x2="58" y2="32"/><line x1="14" y1="14" x2="18" y2="18"/><line x1="46" y1="46" x2="50" y2="50"/><line x1="50" y1="14" x2="46" y2="18"/><line x1="18" y1="46" x2="14" y2="50"/></g></svg>`,
+      sunrise: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="12" fill="#FEF08A"/><path d="M18 42 A14 14 0 0 1 46 42Z" fill="#FACC15" stroke="#4A2107" stroke-width="2.4"/><g stroke="#F59E0B" stroke-width="3" stroke-linecap="round"><line x1="32" y1="12" x2="32" y2="21"/><line x1="15" y1="22" x2="21" y2="27"/><line x1="49" y1="22" x2="43" y2="27"/></g><path d="M4 42 Q32 35 60 42 V48 Q60 60 48 60 H16 Q4 60 4 48Z" fill="#4ADE80" stroke="#4A2107" stroke-width="2"/><rect x="4" y="4" width="56" height="56" rx="12" fill="none" stroke="#4A2107" stroke-width="2.5"/></svg>`,
+      sunset: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="12" fill="#FDBA74"/><path d="M18 42 A14 14 0 0 1 46 42Z" fill="#EA580C" stroke="#4A2107" stroke-width="2.4"/><path d="M4 42 H60 V48 Q60 60 48 60 H16 Q4 60 4 48Z" fill="#0369A1" stroke="#4A2107" stroke-width="2"/><line x1="20" y1="49" x2="44" y2="49" stroke="#FDBA74" stroke-width="3" stroke-linecap="round"/><line x1="25" y1="54" x2="39" y2="54" stroke="#FDE68A" stroke-width="2.5" stroke-linecap="round"/><rect x="4" y="4" width="56" height="56" rx="12" fill="none" stroke="#4A2107" stroke-width="2.5"/></svg>`,
+      mosque: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><path d="M16 32 C16 18 32 10 32 10 C32 10 48 18 48 32Z" fill="#16A34A" stroke="#4A2107" stroke-width="2.8"/><circle cx="32" cy="7" r="3" fill="#FFD54F" stroke="#4A2107" stroke-width="1.6"/><rect x="12" y="32" width="40" height="24" fill="#FFFDF5" stroke="#4A2107" stroke-width="2.8"/><path d="M26 56 V44 A6 6 0 0 1 38 44 V56Z" fill="#15803D" stroke="#4A2107" stroke-width="2.2"/></svg>`,
+      paddy: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="12" fill="#BAE6FD"/><path d="M4 30 Q32 22 60 30 V48 Q60 60 48 60 H16 Q4 60 4 48Z" fill="#84CC16" stroke="#4A2107" stroke-width="2"/><path d="M4 40 Q32 32 60 40 V48 Q60 60 48 60 H16 Q4 60 4 48Z" fill="#EAB308" stroke="#4A2107" stroke-width="2"/><path d="M4 50 Q32 43 60 50 Q60 60 48 60 H16 Q4 60 4 50Z" fill="#65A30D" stroke="#4A2107" stroke-width="2"/><rect x="4" y="4" width="56" height="56" rx="12" fill="none" stroke="#4A2107" stroke-width="2.5"/></svg>`,
+      field: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><rect x="4" y="8" width="56" height="48" rx="8" fill="#16A34A" stroke="#4A2107" stroke-width="2.8"/><rect x="10" y="14" width="44" height="36" fill="none" stroke="#FFFFFF" stroke-width="2.5"/><line x1="32" y1="14" x2="32" y2="50" stroke="#FFFFFF" stroke-width="2.5"/><circle cx="32" cy="32" r="7" fill="none" stroke="#FFFFFF" stroke-width="2.5"/></svg>`,
+      busstop: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><rect x="8" y="14" width="38" height="9" rx="3" fill="#2563EB" stroke="#4A2107" stroke-width="2.6"/><line x1="14" y1="23" x2="14" y2="54" stroke="#4A2107" stroke-width="3.2"/><line x1="40" y1="23" x2="40" y2="54" stroke="#4A2107" stroke-width="3.2"/><rect x="16" y="40" width="22" height="6" rx="2" fill="#C67A30" stroke="#4A2107" stroke-width="2"/><line x1="52" y1="24" x2="52" y2="54" stroke="#4A2107" stroke-width="2.8"/><circle cx="52" cy="20" r="6" fill="#FFD54F" stroke="#4A2107" stroke-width="2.2"/></svg>`,
+      post: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><polygon points="8,28 32,12 56,28" fill="#9B5218" stroke="#4A2107" stroke-width="2.8" stroke-linejoin="round"/><line x1="16" y1="28" x2="16" y2="54" stroke="#4A2107" stroke-width="3.2"/><line x1="48" y1="28" x2="48" y2="54" stroke="#4A2107" stroke-width="3.2"/><rect x="12" y="42" width="40" height="8" rx="2" fill="#FDE68A" stroke="#4A2107" stroke-width="2.4"/><rect x="29" y="29" width="6" height="10" rx="2" fill="#C67A30" stroke="#4A2107" stroke-width="1.8"/></svg>`,
+      garden: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="12" fill="#DCFCE7" stroke="#4A2107" stroke-width="2.5"/><rect x="10" y="34" width="44" height="8" rx="4" fill="#9B5218" stroke="#4A2107" stroke-width="2"/><rect x="10" y="47" width="44" height="8" rx="4" fill="#9B5218" stroke="#4A2107" stroke-width="2"/><circle cx="19" cy="28" r="6" fill="#22C55E" stroke="#4A2107" stroke-width="2"/><circle cx="32" cy="26" r="6" fill="#16A34A" stroke="#4A2107" stroke-width="2"/><circle cx="45" cy="28" r="6" fill="#22C55E" stroke="#4A2107" stroke-width="2"/><circle cx="24" cy="43" r="4" fill="#EF4444"/><circle cx="40" cy="43" r="4" fill="#F59E0B"/></svg>`,
+      clinic: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><rect x="8" y="12" width="48" height="44" rx="8" fill="#FFFFFF" stroke="#4A2107" stroke-width="3"/><rect x="27" y="20" width="10" height="28" rx="2" fill="#DC2626"/><rect x="18" y="29" width="28" height="10" rx="2" fill="#DC2626"/></svg>`
     };
     return arts[name] || arts.compass;
   }
@@ -710,16 +753,16 @@
   function renderTpView() {
     const bab5Cards = [
       { no: "TP 1", art: "compass", text: "Menyebutkan empat arah mata angin (Utara, Selatan, Timur, Barat)." },
-      { no: "TP 2", art: "house", text: "Menunjukkan posisi benda atau ruangan pada denah." },
-      { no: "TP 3", art: "book", text: "Menjelaskan fungsi denah dan peta dengan bahasamu sendiri." },
+      { no: "TP 2", art: "floorplan", text: "Menunjukkan posisi benda atau ruangan pada denah." },
+      { no: "TP 3", art: "denahMap", text: "Menjelaskan fungsi denah dan peta dengan bahasamu sendiri." },
       { no: "TP 4", art: "map", text: "Mengenali simbol dan informasi sederhana pada peta." },
-      { no: "TP 5", art: "school", text: "Membuat denah sederhana rumah atau ruang kelas." }
+      { no: "TP 5", art: "drawmap", text: "Membuat denah sederhana rumah atau ruang kelas." }
     ];
     const bab6Cards = [
-      { no: "TP 1", art: "village", text: "Mengurutkan tingkatan wilayah dari desa/kelurahan hingga kabupaten/kota." },
-      { no: "TP 2", art: "leader", text: "Menjelaskan peran Kepala Desa/Lurah, Camat, dan Bupati/Wali Kota." },
-      { no: "TP 3", art: "civic", text: "Menghubungkan kantor desa, puskesmas, jalan, dan sekolah dengan kebutuhan warga." },
-      { no: "TP 4", art: "game", text: "Menentukan pemimpin atau kantor yang tepat untuk membantu warga." }
+      { no: "TP 1", art: "hierarchy", text: "Mengurutkan tingkatan wilayah dari desa/kelurahan hingga kabupaten/kota." },
+      { no: "TP 2", art: "leaders", text: "Menjelaskan peran Kepala Desa/Lurah, Camat, dan Bupati/Wali Kota." },
+      { no: "TP 3", art: "services", text: "Menghubungkan kantor desa, puskesmas, jalan, dan sekolah dengan kebutuhan warga." },
+      { no: "TP 4", art: "rolecard", text: "Menentukan pemimpin atau kantor yang tepat untuk membantu warga." }
     ];
     const activeCards = state.tpTab === "bab5" ? bab5Cards : bab6Cards;
     const activeData = state.tpTab === "bab5" ? DATA.tp.bab5 : DATA.tp.bab6;
@@ -810,8 +853,8 @@
         </div>
 
         <div class="pic-grid" style="margin-bottom: 14px;">
-          <div class="pic-card">${cartoonArt("book", 48)}<h4>1. Judul Denah</h4><p>Nama tempat yang digambar.</p></div>
-          <div class="pic-card">${cartoonArt("house", 48)}<h4>2. Nama Ruangan</h4><p>Keterangan letak ruang &amp; benda.</p></div>
+          <div class="pic-card">${cartoonArt("titleSign", 48)}<h4>1. Judul Denah</h4><p>Nama tempat yang digambar.</p></div>
+          <div class="pic-card">${cartoonArt("floorplan", 48)}<h4>2. Nama Ruangan</h4><p>Keterangan letak ruang &amp; benda.</p></div>
           <div class="pic-card">${cartoonArt("compass", 48)}<h4>3. Arah Mata Angin</h4><p>Tanda Utara, Selatan, Barat, Timur.</p></div>
         </div>
 
@@ -977,15 +1020,15 @@
               <p style="margin-bottom:0;"><strong>Belakang:</strong> ${escapeHtml(dir.back)}</p>
             </div>
             <div class="sun-duo">
-              <div class="sun-box">${cartoonArt("sun", 44)}<div><strong>Terbit</strong><br><small>Arah Timur</small></div></div>
-              <div class="sun-box">${cartoonArt("sun", 44)}<div><strong>Terbenam</strong><br><small>Arah Barat</small></div></div>
+              <div class="sun-box">${cartoonArt("sunrise", 44)}<div><strong>Terbit</strong><br><small>Arah Timur</small></div></div>
+              <div class="sun-box">${cartoonArt("sunset", 44)}<div><strong>Terbenam</strong><br><small>Arah Barat</small></div></div>
             </div>
           </div>
         </div>
       `;
     } else if (state.bab5Slide === 2) {
-      const daratanIcons = ["mountain", "hill", "hill", "park", "beach", "beach"];
-      const perairanIcons = ["water", "water", "park", "beach", "beach", "water"];
+      const daratanIcons = ["mountain", "hill", "valley", "lowland", "cape", "beach"];
+      const perairanIcons = ["river", "lake", "swamp", "sea", "bay", "strait"];
       const tab = state.bab5FeatureTab;
       content = `
         <figure class="chapter-panorama">
@@ -1004,11 +1047,11 @@
             ? `<div class="pic-grid">${DATA.bab5.daratan.map((d, i) => `<div class="pic-card">${cartoonArt(daratanIcons[i], 54)}<h4>${escapeHtml(d.nama)}</h4><p>${escapeHtml(d.arti)}</p></div>`).join("")}</div>`
             : tab === "perairan"
             ? `<div class="pic-grid">${DATA.bab5.perairan.map((d, i) => `<div class="pic-card">${cartoonArt(perairanIcons[i], 54)}<h4>${escapeHtml(d.nama)}</h4><p>${escapeHtml(d.arti)}</p></div>`).join("")}</div>`
-            : `<div class="pic-grid">${DATA.bab5.bagianSungai.map((b, i) => `<div class="pic-card">${cartoonArt(i === 0 ? "mountain" : i === 1 ? "water" : "beach", 56)}<h4>${escapeHtml(b.nama)}</h4><p>${escapeHtml(b.arti)}</p></div>`).join("")}</div>`
+            : `<div class="pic-grid">${DATA.bab5.bagianSungai.map((b, i) => `<div class="pic-card">${cartoonArt(i === 0 ? "hulu" : i === 1 ? "river" : "estuary", 56)}<h4>${escapeHtml(b.nama)}</h4><p>${escapeHtml(b.arti)}</p></div>`).join("")}</div>`
         }
       `;
     } else if (state.bab5Slide === 3) {
-      const buatIcons = ["house", "school", "bridge", "water", "park", "road", "road", "mountain"];
+      const buatIcons = ["houseBuilding", "school", "bridge", "dam", "park", "road", "flyover", "tunnel"];
       content = `
         <div class="buddy-strip">
           <img src="assets/bolang-chibi-boy.svg" alt="Bolang">
@@ -1129,8 +1172,8 @@
         <div class="pic-grid pic-grid--2">
           <div class="pic-card">${cartoonArt("civic", 54)}<h4>Pusat Pemerintahan</h4><p>Tempat kantor pemerintahan melayani warga.</p></div>
           <div class="pic-card">${cartoonArt("school", 54)}<h4>Pusat Pendidikan</h4><p>Terdapat banyak sekolah dan tempat belajar.</p></div>
-          <div class="pic-card">${cartoonArt("chat", 54)}<h4>Pusat Informasi</h4><p>Menyebarkan berita lewat TV, radio, dan internet.</p></div>
-          <div class="pic-card">${cartoonArt("house", 54)}<h4>Pusat Ekonomi</h4><p>Pusat perdagangan dan kegiatan usaha warga.</p></div>
+          <div class="pic-card">${cartoonArt("info", 54)}<h4>Pusat Informasi</h4><p>Menyebarkan berita lewat TV, radio, dan internet.</p></div>
+          <div class="pic-card">${cartoonArt("market", 54)}<h4>Pusat Ekonomi</h4><p>Pusat perdagangan dan kegiatan usaha warga.</p></div>
         </div>
       `;
     } else if (state.bab6Slide === 1) {
@@ -1153,11 +1196,12 @@
         <div class="pic-grid">
           <div class="pic-card">${cartoonArt("map", 48)}<h4>Sebutan Lain Desa</h4><p><strong>Nagari</strong> (Sumbar), <strong>Gampong</strong> (Aceh), <strong>Kampung</strong> (Papua).</p></div>
           <div class="pic-card">${cartoonArt("group", 48)}<h4>Ketentuan RT</h4><p>1 RT terdiri dari paling sedikit <strong>30 kepala keluarga</strong>.</p></div>
-          <div class="pic-card">${cartoonArt("house", 48)}<h4>Ketentuan RW</h4><p>1 RW terdiri dari <strong>3 sampai 10 RT</strong>.</p></div>
+          <div class="pic-card">${cartoonArt("neighborhood", 48)}<h4>Ketentuan RW</h4><p>1 RW terdiri dari <strong>3 sampai 10 RT</strong>.</p></div>
         </div>
       `;
     } else if (state.bab6Slide === 2) {
       const sel = DATA.bab6.wilayah.find((w) => w.level === state.bab6Level) || DATA.bab6.wilayah[0];
+      const levelArtMap = { 1: "leaderMayor", 2: "leaderMayor", 3: "leader", 4: "leaderVillage", 5: "group", 6: "group" };
       content = `
         <div class="buddy-strip">
           <img src="assets/bolang-chibi-boy.svg" alt="Bolang">
@@ -1180,7 +1224,7 @@
 
           <div class="info-box">
             <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
-              ${cartoonArt("leader", 50)}
+              ${cartoonArt(levelArtMap[sel.level] || "leader", 50)}
               <div>
                 <span class="tag tag-brick">Tingkat ${sel.level} dari 6</span>
                 <h4 style="margin:4px 0 0;">${escapeHtml(sel.nama)}</h4>
@@ -1196,9 +1240,9 @@
       content = `
         <div class="pic-grid pic-grid--2" style="margin-bottom: 14px;">
           <div class="pic-card">${cartoonArt("group", 54)}<h4>Ketua RT &amp; Ketua RW</h4><p>Menjadi penghubung komunikasi warga dengan desa atau kelurahan.</p></div>
-          <div class="pic-card">${cartoonArt("village", 54)}<h4>Lurah &amp; Kepala Desa</h4><p>Melakukan kegiatan pemberdayaan masyarakat setempat.</p></div>
+          <div class="pic-card">${cartoonArt("leaderVillage", 54)}<h4>Lurah &amp; Kepala Desa</h4><p>Melakukan kegiatan pemberdayaan masyarakat setempat.</p></div>
           <div class="pic-card">${cartoonArt("leader", 54)}<h4>Camat</h4><p>Mengoordinasikan kegiatan pemberdayaan di tingkat kecamatan.</p></div>
-          <div class="pic-card">${cartoonArt("civic", 54)}<h4>Bupati &amp; Wali Kota</h4><p>Melindungi warga serta melayani pendidikan dan kesehatan daerah.</p></div>
+          <div class="pic-card">${cartoonArt("leaderMayor", 54)}<h4>Bupati &amp; Wali Kota</h4><p>Melindungi warga serta melayani pendidikan dan kesehatan daerah.</p></div>
         </div>
 
         <div class="sun-duo">
@@ -1735,16 +1779,41 @@
     const low = label.toLowerCase();
     if (low.includes("rumah")) return cartoonArt("house", 24);
     if (low.includes("sdn")) return cartoonArt("school", 24);
-    if (low.includes("sungai") || low.includes("waduk")) return cartoonArt("water", 24);
+    if (low.includes("sungai")) return cartoonArt("river", 24);
+    if (low.includes("waduk")) return cartoonArt("dam", 24);
     if (low.includes("jembatan")) return cartoonArt("bridge", 24);
     if (low.includes("bukit")) return cartoonArt("hill", 24);
-    if (low.includes("taman") || low.includes("kebun") || low.includes("sawah") || low.includes("lapangan")) return cartoonArt("park", 24);
-    if (low.includes("jl.") || low.includes("halte")) return cartoonArt("road", 24);
-    if (low.includes("balai") || low.includes("pos rt") || low.includes("masjid")) return cartoonArt("civic", 24);
-    if (low.includes("klinik")) {
-      return `<svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true"><rect x="4" y="6" width="24" height="22" rx="4" fill="#FFFFFF" stroke="#4A2107" stroke-width="2"/><rect x="13.5" y="10" width="5" height="14" rx="1" fill="#DC2626"/><rect x="9" y="14.5" width="14" height="5" rx="1" fill="#DC2626"/></svg>`;
-    }
+    if (low.includes("taman")) return cartoonArt("park", 24);
+    if (low.includes("kebun")) return cartoonArt("garden", 24);
+    if (low.includes("sawah")) return cartoonArt("paddy", 24);
+    if (low.includes("lapangan")) return cartoonArt("field", 24);
+    if (low.includes("jl.")) return cartoonArt("road", 24);
+    if (low.includes("halte")) return cartoonArt("busstop", 24);
+    if (low.includes("toko buku")) return cartoonArt("book", 24);
+    if (low.includes("pasar")) return cartoonArt("market", 24);
+    if (low.includes("pos rt")) return cartoonArt("post", 24);
+    if (low.includes("masjid")) return cartoonArt("mosque", 24);
+    if (low.includes("balai")) return cartoonArt("civic", 24);
+    if (low.includes("klinik")) return cartoonArt("clinic", 24);
     return cartoonArt("village", 24);
+  }
+
+  function getSortCardArtKey(nama) {
+    const map = {
+      Gunung: "mountain",
+      Jembatan: "bridge",
+      Danau: "lake",
+      Tanjung: "cape",
+      Waduk: "dam",
+      Teluk: "bay",
+      Lembah: "valley",
+      Terowongan: "tunnel",
+      Selat: "strait",
+      Pantai: "beach",
+      "Jalan Layang": "flyover",
+      Rawa: "swamp"
+    };
+    return map[nama] || "map";
   }
 
   function renderGamesView() {
@@ -1792,7 +1861,7 @@
     } else if (state.gameTab === "sort") {
       const total = DATA.games.kenampakanCards.length;
       const card = DATA.games.kenampakanCards[state.sortIndex];
-      const artKey = card.kategori === "daratan" ? "mountain" : card.kategori === "perairan" ? "water" : "bridge";
+      const artKey = getSortCardArtKey(card.nama);
       boardHtml = state.sortDone
         ? `<div class="result-banner"><div class="result-score-ring"><span class="result-score-num">${state.sortScore}/${total}</span><small>Benar</small></div><div><h2>Pilah Kenampakan Selesai!</h2><p>Skor: <strong>${state.sortScore} dari ${total}</strong>.</p><button type="button" class="btn btn-green btn-small" id="sort-replay-btn">Mainkan Lagi</button></div></div>`
         : `
