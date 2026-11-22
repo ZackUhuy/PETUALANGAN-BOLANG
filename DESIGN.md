@@ -6,7 +6,7 @@ Reading this as: Illustrated children's adventure web app for Grade 3 SD/MI stud
 ## Key Principles (Addressing Grade 3 Feedback)
 - **Visual-First, Bite-Sized Copy**: Setiap layar memprioritaskan gambar, ilustrasi kartun berwarna, dan kalimat pendek 1 sampai 2 baris agar sesuai tahap operasional konkret anak kelas 3 SD. Detail kurikulum panjang (11 butir CP dan tabel indikator guru) disembunyikan di balik tombol buka-tutup opsional.
 - **Interactive Slide Deck Chapters**: Bab 5 dan Bab 6 disajikan sebagai 5 kartu visual bergantian (`Kartu 1 / 5` dengan tombol `Sebelumnya` dan `Lanjut`) agar siswa tidak melihat dinding teks panjang.
-- **Chibi Bolang Buddies**: Menggunakan potongan bersih ilustrasi karakter Bolang laki-laki, Bolang perempuan, dan peta gulung Indonesia dari aset referensi pengguna, dilengkapi panorama Bab 5 & Bab 6 serta poster TP visual.
+- **Chibi Bolang Buddies (100% Orisinal)**: Menggunakan ilustrasi vektor SVG orisinal yang dibuat khusus untuk proyek ini (`bolang-chibi-boy.svg`, `bolang-chibi-girl.svg`, `peta-nusantara.svg`) beserta 3 ilustrasi orisinal yang di-generate (`bolang-guide.jpg`, `bab5-kenampakan.jpg`, `bab6-masyarakat.jpg`), tanpa memakai atau memotong gambar dari tangkapan layar referensi.
 
 ## Color System (R-01, R-25, R-29 — Verified via contrast-check.py)
 - **Core 1 (Kayu Petualang / Adventure Wood)**: `#8C4514` (teks putih 7.06:1), papan kayu gelap `#75360C` (teks krem `#FFF8DC` 8.61:1), bingkai garis `#4A2107`.

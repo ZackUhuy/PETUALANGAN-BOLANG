@@ -1,0 +1,143 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 440" role="img" aria-label="Ilustrasi orisinal karakter Bolang penjelajah laki-laki">
+  <defs>
+    <linearGradient id="skyB" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4FC3F7"/>
+      <stop offset="58%" stop-color="#C8F0FE"/>
+      <stop offset="100%" stop-color="#E8F9D4"/>
+    </linearGradient>
+    <linearGradient id="hillB" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#6DD046"/>
+      <stop offset="100%" stop-color="#2E8528"/>
+    </linearGradient>
+    <linearGradient id="hatB" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFE6A3"/>
+      <stop offset="100%" stop-color="#E4B35A"/>
+    </linearGradient>
+    <linearGradient id="shirtB" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFE89E"/>
+      <stop offset="100%" stop-color="#EBC16B"/>
+    </linearGradient>
+    <linearGradient id="skinB" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFD4AF"/>
+      <stop offset="100%" stop-color="#F2B182"/>
+    </linearGradient>
+    <linearGradient id="waterB" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#E0F7FF"/>
+      <stop offset="100%" stop-color="#29B6F6"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Latar alam Nusantara cerah -->
+  <rect width="360" height="440" fill="url(#skyB)"/>
+  <circle cx="295" cy="58" r="28" fill="#FFF3B0" opacity="0.85"/>
+  <ellipse cx="76" cy="54" rx="44" ry="18" fill="#FFFFFF" opacity="0.9"/>
+  <ellipse cx="104" cy="48" rx="30" ry="15" fill="#FFFFFF" opacity="0.9"/>
+
+  <!-- Siluet bukit & air terjun di belakang -->
+  <path d="M0 220 Q70 155 155 215 T360 195 L360 440 L0 440 Z" fill="#5CB85C"/>
+  <path d="M22 190 Q54 150 96 190 L96 290 L22 290 Z" fill="#46994A"/>
+  <rect x="44" y="192" width="32" height="106" rx="8" fill="url(#waterB)"/>
+  <path d="M52 204 V286 M64 200 V284" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" opacity="0.75"/>
+  <ellipse cx="60" cy="298" rx="48" ry="16" fill="#4FC3F7"/>
+  <ellipse cx="60" cy="296" rx="28" ry="8" fill="#E0F7FF" opacity="0.85"/>
+
+  <!-- Bukit rumput depan & dedaunan tropis -->
+  <path d="M0 326 Q180 286 360 322 L360 440 L0 440 Z" fill="url(#hillB)"/>
+  <path d="M-8 380 Q28 320 66 362 Q38 394 -8 408 Z" fill="#237425" stroke="#164A18" stroke-width="2.5"/>
+  <path d="M368 370 Q328 318 292 356 Q318 392 368 404 Z" fill="#237425" stroke="#164A18" stroke-width="2.5"/>
+
+  <!-- Bunga kembang sepatu merah -->
+  <g transform="translate(38, 384)">
+    <circle cx="-9" cy="-4" r="9" fill="#EF4444" stroke="#4A2107" stroke-width="2"/>
+    <circle cx="9" cy="-4" r="9" fill="#EF4444" stroke="#4A2107" stroke-width="2"/>
+    <circle cx="-6" cy="8" r="9" fill="#EF4444" stroke="#4A2107" stroke-width="2"/>
+    <circle cx="6" cy="8" r="9" fill="#EF4444" stroke="#4A2107" stroke-width="2"/>
+    <circle cx="0" cy="-10" r="9" fill="#EF4444" stroke="#4A2107" stroke-width="2"/>
+    <circle cx="0" cy="1" r="5" fill="#FFD54F"/>
+  </g>
+
+  <!-- Bayangan tanah -->
+  <ellipse cx="184" cy="408" rx="88" ry="15" fill="#1C5B1F" opacity="0.45"/>
+
+  <!-- Ransel hijau penjelajah -->
+  <rect x="82" y="226" width="66" height="92" rx="24" fill="#4D7C2E" stroke="#4A2107" stroke-width="4.5"/>
+  <rect x="88" y="256" width="38" height="36" rx="12" fill="#3C6322" stroke="#4A2107" stroke-width="3.5"/>
+  <rect x="92" y="218" width="44" height="22" rx="10" fill="#659B3E" stroke="#4A2107" stroke-width="3.5"/>
+
+  <!-- Kaki & sepatu bot petualang -->
+  <rect x="134" y="346" width="32" height="36" rx="10" fill="url(#skinB)" stroke="#4A2107" stroke-width="4"/>
+  <rect x="200" y="346" width="32" height="36" rx="10" fill="url(#skinB)" stroke="#4A2107" stroke-width="4"/>
+  <rect x="132" y="362" width="36" height="18" rx="6" fill="#FFFFFF" stroke="#4A2107" stroke-width="3.5"/>
+  <rect x="198" y="362" width="36" height="18" rx="6" fill="#FFFFFF" stroke="#4A2107" stroke-width="3.5"/>
+  <path d="M122 378 H172 Q178 378 178 394 Q178 408 164 408 H120 Q112 408 112 394 Q112 378 122 378 Z" fill="#9B5218" stroke="#4A2107" stroke-width="4"/>
+  <path d="M196 378 H246 Q256 378 256 394 Q256 408 244 408 H198 Q190 408 190 394 Q190 378 196 378 Z" fill="#9B5218" stroke="#4A2107" stroke-width="4"/>
+
+  <!-- Celana pendek cokelat & sabuk -->
+  <path d="M126 310 H240 L246 358 H194 L183 338 L172 358 H120 Z" fill="#A66024" stroke="#4A2107" stroke-width="4.5" stroke-linejoin="round"/>
+  <rect x="128" y="302" width="110" height="16" rx="5" fill="#6D3710" stroke="#4A2107" stroke-width="3.5"/>
+  <rect x="172" y="300" width="22" height="20" rx="4" fill="#FFD54F" stroke="#4A2107" stroke-width="3"/>
+
+  <!-- Tangan kiri terangkat penuh semangat -->
+  <path d="M234 252 Q272 246 286 206" fill="none" stroke="#4A2107" stroke-width="30" stroke-linecap="round"/>
+  <path d="M234 252 Q272 246 286 206" fill="none" stroke="url(#skinB)" stroke-width="22" stroke-linecap="round"/>
+  <circle cx="290" cy="196" r="18" fill="url(#skinB)" stroke="#4A2107" stroke-width="4"/>
+
+  <!-- Badan & kemeja petualang -->
+  <path d="M124 234 Q183 222 242 234 L244 306 H122 Z" fill="url(#shirtB)" stroke="#4A2107" stroke-width="4.5" stroke-linejoin="round"/>
+  <!-- Tali ransel -->
+  <path d="M138 232 V304 M228 232 V304" stroke="#4D7C2E" stroke-width="11" stroke-linecap="round"/>
+  <path d="M138 232 V304 M228 232 V304" stroke="#4A2107" stroke-width="2.5" stroke-linecap="round" opacity="0.6"/>
+  <!-- Saku kemeja -->
+  <rect x="148" y="266" width="24" height="22" rx="5" fill="#F2C872" stroke="#4A2107" stroke-width="2.8"/>
+  <rect x="194" y="266" width="24" height="22" rx="5" fill="#F2C872" stroke="#4A2107" stroke-width="2.8"/>
+
+  <!-- Syal pramuka merah -->
+  <path d="M150 232 Q183 250 216 232 L196 254 L183 276 L170 254 Z" fill="#DC2626" stroke="#4A2107" stroke-width="3.8" stroke-linejoin="round"/>
+  <circle cx="183" cy="248" r="8" fill="#EF4444" stroke="#4A2107" stroke-width="3"/>
+
+  <!-- Tangan kanan pegang tali ransel -->
+  <path d="M128 248 Q108 272 132 284" fill="none" stroke="#4A2107" stroke-width="28" stroke-linecap="round"/>
+  <path d="M128 248 Q108 272 132 284" fill="none" stroke="url(#skinB)" stroke-width="20" stroke-linecap="round"/>
+  <circle cx="140" cy="282" r="15" fill="url(#skinB)" stroke="#4A2107" stroke-width="3.8"/>
+
+  <!-- Kompas kuningan menggantung di sabuk -->
+  <g transform="translate(152, 322)">
+    <circle cx="0" cy="0" r="20" fill="#FFD54F" stroke="#4A2107" stroke-width="3.5"/>
+    <circle cx="0" cy="0" r="14" fill="#FFFDF5" stroke="#8C4514" stroke-width="2"/>
+    <polygon points="0,-11 4,0 0,-2 -4,0" fill="#DC2626"/>
+    <polygon points="0,11 4,0 0,2 -4,0" fill="#1A5FB4"/>
+    <circle cx="0" cy="0" r="2.8" fill="#4A2107"/>
+  </g>
+
+  <!-- Telinga & kepala chibi -->
+  <circle cx="104" cy="176" r="18" fill="url(#skinB)" stroke="#4A2107" stroke-width="4.5"/>
+  <circle cx="262" cy="176" r="18" fill="url(#skinB)" stroke="#4A2107" stroke-width="4.5"/>
+  <ellipse cx="183" cy="168" rx="80" ry="74" fill="url(#skinB)" stroke="#4A2107" stroke-width="4.8"/>
+
+  <!-- Rambut cokelat tua chibi -->
+  <path d="M102 162 C98 104 142 84 186 84 C232 84 268 110 264 162 C252 138 238 148 228 134 C216 146 200 132 184 146 C168 130 152 146 138 134 C124 146 112 144 102 162 Z" fill="#4A2511" stroke="#2B1306" stroke-width="4.5" stroke-linejoin="round"/>
+
+  <!-- Alis, mata besar berkilau, pipi merona, senyum ceria -->
+  <path d="M134 146 Q148 138 162 145" fill="none" stroke="#3A1B0A" stroke-width="5.5" stroke-linecap="round"/>
+  <path d="M204 145 Q218 138 232 146" fill="none" stroke="#3A1B0A" stroke-width="5.5" stroke-linecap="round"/>
+
+  <ellipse cx="150" cy="174" rx="16" ry="19" fill="#2B1408"/>
+  <ellipse cx="216" cy="174" rx="16" ry="19" fill="#2B1408"/>
+  <circle cx="145" cy="167" r="6" fill="#FFFFFF"/>
+  <circle cx="211" cy="167" r="6" fill="#FFFFFF"/>
+  <circle cx="156" cy="182" r="3.2" fill="#FFFFFF"/>
+  <circle cx="222" cy="182" r="3.2" fill="#FFFFFF"/>
+
+  <ellipse cx="126" cy="194" rx="13" ry="7" fill="#F87171" opacity="0.48"/>
+  <ellipse cx="240" cy="194" rx="13" ry="7" fill="#F87171" opacity="0.48"/>
+
+  <path d="M164 198 Q183 226 202 198 Z" fill="#B91C1C" stroke="#4A2107" stroke-width="3.8" stroke-linejoin="round"/>
+  <path d="M170 202 Q183 206 196 202" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
+  <ellipse cx="183" cy="213" rx="10" ry="5" fill="#FB7185"/>
+
+  <!-- Topi petualang kanvas krem -->
+  <path d="M84 128 C108 100 258 100 282 128 C294 142 276 156 248 148 C210 136 156 136 118 148 C90 156 72 142 84 128 Z" fill="url(#hatB)" stroke="#4A2107" stroke-width="4.5"/>
+  <path d="M110 120 C116 64 250 64 256 120 Z" fill="url(#hatB)" stroke="#4A2107" stroke-width="4.5"/>
+  <path d="M111 116 Q183 102 255 116 L253 128 Q183 114 113 128 Z" fill="#7D5A2B" stroke="#4A2107" stroke-width="3.5"/>
+  <circle cx="183" cy="68" r="6" fill="#E4B35A" stroke="#4A2107" stroke-width="3"/>
+</svg>

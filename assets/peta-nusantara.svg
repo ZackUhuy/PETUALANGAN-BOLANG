@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 280" role="img" aria-label="Ilustrasi orisinal gulungan peta petualangan kepulauan Indonesia">
+  <defs>
+    <linearGradient id="parchMap" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFF5CF"/>
+      <stop offset="50%" stop-color="#FDE8AA"/>
+      <stop offset="100%" stop-color="#F2CE7E"/>
+    </linearGradient>
+    <linearGradient id="woodRoll" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#8C4514"/>
+      <stop offset="45%" stop-color="#D4883A"/>
+      <stop offset="100%" stop-color="#6B310B"/>
+    </linearGradient>
+    <linearGradient id="isleGreen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#34C759"/>
+      <stop offset="100%" stop-color="#15803D"/>
+    </linearGradient>
+    <radialGradient id="lensGlass" cx="35%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.88"/>
+      <stop offset="55%" stop-color="#BAE6FD" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.35"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Latar langit & rumput tipis di balik gulungan -->
+  <rect width="640" height="280" fill="#A9E4FD"/>
+  <path d="M0 196 Q320 174 640 198 L640 280 L0 280 Z" fill="#6FD143"/>
+
+  <!-- Gulungan kayu kiri dan kanan -->
+  <rect x="26" y="24" width="28" height="232" rx="14" fill="url(#woodRoll)" stroke="#4A2107" stroke-width="4"/>
+  <rect x="586" y="24" width="28" height="232" rx="14" fill="url(#woodRoll)" stroke="#4A2107" stroke-width="4"/>
+
+  <!-- Lembar kertas peta gulung -->
+  <path d="M46 34 Q320 22 594 34 L594 246 Q320 258 46 246 Z" fill="url(#parchMap)" stroke="#4A2107" stroke-width="4.5"/>
+  <path d="M58 46 Q320 36 582 46 L582 234 Q320 244 58 234 Z" fill="none" stroke="#C78D44" stroke-width="2.5" stroke-dasharray="8 6"/>
+
+  <!-- Ombak laut tipis pada peta -->
+  <g stroke="#D9A85B" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.75">
+    <path d="M90 190 Q100 184 110 190 T130 190"/>
+    <path d="M280 218 Q290 212 300 218 T320 218"/>
+    <path d="M440 82 Q450 76 460 82 T480 82"/>
+  </g>
+
+  <!-- Kepulauan Indonesia bergaya kartun edukatif -->
+  <g fill="url(#isleGreen)" stroke="#14532D" stroke-width="3" stroke-linejoin="round">
+    <!-- Sumatra -->
+    <path d="M92 68 C108 64 128 84 148 112 C164 134 178 158 176 176 C164 182 146 168 132 146 C112 118 86 92 92 68 Z"/>
+    <!-- Jawa -->
+    <path d="M180 186 C214 186 254 192 288 202 C292 212 276 218 250 214 C218 210 184 202 174 194 Z"/>
+    <!-- Bali & Nusa Tenggara -->
+    <ellipse cx="304" cy="208" rx="11" ry="6"/>
+    <ellipse cx="328" cy="211" rx="13" ry="6"/>
+    <ellipse cx="358" cy="214" rx="16" ry="6"/>
+    <ellipse cx="390" cy="216" rx="13" ry="6"/>
+    <!-- Kalimantan -->
+    <path d="M242 90 C268 72 304 72 322 92 C332 110 326 138 308 156 C284 166 252 164 238 144 C228 126 232 104 242 90 Z"/>
+    <!-- Sulawesi -->
+    <path d="M356 102 C374 96 394 100 404 112 C392 120 380 116 374 126 C384 134 396 144 392 158 C382 156 376 144 368 144 C366 156 368 172 356 176 C348 164 352 142 350 124 C346 114 350 106 356 102 Z"/>
+    <!-- Maluku -->
+    <ellipse cx="434" cy="122" rx="10" ry="14"/>
+    <ellipse cx="446" cy="156" rx="12" ry="8"/>
+    <!-- Papua -->
+    <path d="M474 124 C498 112 528 122 558 136 C568 146 572 172 560 184 C542 190 520 180 498 168 C482 162 466 144 474 124 Z"/>
+  </g>
+
+  <!-- Garis jalur petualangan putus-putus -->
+  <path d="M138 136 Q216 172 282 134 T404 136 T522 152" fill="none" stroke="#B83B1A" stroke-width="3.5" stroke-dasharray="7 6" stroke-linecap="round"/>
+
+  <!-- Pin lokasi merah 1 (Sumatra/Jawa) -->
+  <g transform="translate(138, 128)">
+    <path d="M0 -34 C-12 -34 -20 -25 -20 -14 C-20 0 0 12 0 12 C0 12 20 0 20 -14 C20 -25 12 -34 0 -34 Z" fill="#EF4444" stroke="#4A2107" stroke-width="3"/>
+    <circle cx="0" cy="-15" r="6.5" fill="#FFFFFF"/>
+  </g>
+
+  <!-- Pin lokasi merah 2 (Kalimantan/Sulawesi) -->
+  <g transform="translate(286, 114)">
+    <path d="M0 -30 C-10 -30 -17 -22 -17 -12 C-17 0 0 10 0 10 C0 10 17 0 17 -12 C17 -22 10 -30 0 -30 Z" fill="#F59E0B" stroke="#4A2107" stroke-width="3"/>
+    <circle cx="0" cy="-13" r="5.5" fill="#FFFFFF"/>
+  </g>
+
+  <!-- Pin lokasi merah 3 (Papua) -->
+  <g transform="translate(520, 146)">
+    <path d="M0 -34 C-12 -34 -20 -25 -20 -14 C-20 0 0 12 0 12 C0 12 20 0 20 -14 C20 -25 12 -34 0 -34 Z" fill="#EF4444" stroke="#4A2107" stroke-width="3"/>
+    <circle cx="0" cy="-15" r="6.5" fill="#FFFFFF"/>
+  </g>
+
+  <!-- Kompas kecil di sudut kiri bawah peta -->
+  <g transform="translate(96, 206)">
+    <circle cx="0" cy="0" r="24" fill="#FFD54F" stroke="#4A2107" stroke-width="3"/>
+    <circle cx="0" cy="0" r="18" fill="#FFFDF5" stroke="#8C4514" stroke-width="1.8"/>
+    <polygon points="0,-14 5,0 0,-3 -5,0" fill="#DC2626"/>
+    <polygon points="0,14 5,0 0,3 -5,0" fill="#1A5FB4"/>
+    <circle cx="0" cy="0" r="3" fill="#4A2107"/>
+  </g>
+
+  <!-- Kaca pembesar petualang di kanan bawah -->
+  <g transform="translate(466, 178)">
+    <line x1="22" y1="22" x2="54" y2="54" stroke="#4A2107" stroke-width="14" stroke-linecap="round"/>
+    <line x1="22" y1="22" x2="54" y2="54" stroke="#D97706" stroke-width="8" stroke-linecap="round"/>
+    <circle cx="0" cy="0" r="34" fill="#FFD54F" stroke="#4A2107" stroke-width="4"/>
+    <circle cx="0" cy="0" r="26" fill="url(#lensGlass)" stroke="#8C4514" stroke-width="2.5"/>
+    <path d="M-14 -12 Q-6 -20 6 -16" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
+  </g>
+</svg>

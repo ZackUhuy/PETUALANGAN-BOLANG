@@ -28,7 +28,6 @@
     },
     cpShowFull: false,
     tpTab: "bab5",
-    tpShowPoster: false,
     tpShowDetail: false,
     bab5Slide: 0,
     bab5Room: "tamu",
@@ -563,12 +562,12 @@
 
       <section class="cover-trio" aria-label="Halaman pembuka Bolang Petualang">
         <figure class="mascot-card">
-          <img src="assets/bolang-boy.jpg" alt="Karakter Bolang laki-laki siap berpetualang dengan kompas">
+          <img src="assets/bolang-chibi-boy.svg" alt="Karakter Bolang laki-laki siap berpetualang dengan kompas">
         </figure>
 
         <div class="wood-board">
           <div class="parchment-inner cover-map-center">
-            <img src="assets/peta-indonesia.jpg" class="cover-map-img" alt="Gulungan peta kepulauan Indonesia dengan penanda lokasi petualangan">
+            <img src="assets/peta-nusantara.svg" class="cover-map-img" alt="Gulungan peta kepulauan Indonesia dengan penanda lokasi petualangan">
             <a href="#menu" class="btn btn-start" data-nav="menu">MULAI PETUALANGAN</a>
             <div class="progress-pill" aria-label="Kemajuan petualanganmu">
               <div class="progress-pill-head">
@@ -583,7 +582,7 @@
         </div>
 
         <figure class="mascot-card">
-          <img src="assets/bolang-girl.jpg" alt="Karakter sahabat Bolang perempuan membawa peta gulung">
+          <img src="assets/bolang-chibi-girl.svg" alt="Karakter sahabat Bolang perempuan membawa peta gulung">
         </figure>
       </section>
     `;
@@ -607,7 +606,7 @@
       ${renderHeaderSign("PETA PETUALANGAN BOLANG", "Pilih pos yang ingin kamu jelajahi!")}
 
       <div class="buddy-strip">
-        <img src="assets/bolang-boy.jpg" alt="Bolang">
+        <img src="assets/bolang-chibi-boy.svg" alt="Bolang">
         <p><strong>Halo teman!</strong> Pilih salah satu papan pos di bawah. Kamu juga bisa tekan tombol <strong>Bacakan</strong> di atas agar Bolang membacakan materinya.</p>
       </div>
 
@@ -638,7 +637,7 @@
       <div class="wood-board">
         <div class="parchment-inner">
           <div class="buddy-strip">
-            <img src="assets/bolang-girl.jpg" alt="Sahabat Bolang">
+            <img src="assets/bolang-chibi-girl.svg" alt="Sahabat Bolang">
             <p><strong>Target Belajar Kita:</strong> Mengenal lingkungan sekitar lewat denah &amp; bentang alam, serta mengenal pemimpin di masyarakat!</p>
           </div>
 
@@ -751,26 +750,11 @@
           </div>
 
           <div class="slide-footer-nav">
-            <div class="hud-group">
-              <button type="button" class="btn btn-parchment btn-small" id="tp-toggle-poster" aria-expanded="${state.tpShowPoster}">
-                ${state.tpShowPoster ? "Tutup Poster TP" : "Lihat Poster Ilustrasi TP"}
-              </button>
-              <button type="button" class="btn btn-parchment btn-small" id="tp-toggle-detail" aria-expanded="${state.tpShowDetail}">
-                ${state.tpShowDetail ? "Tutup Tabel Guru" : "Tabel ABCD & Indikator (Guru)"}
-              </button>
-            </div>
+            <button type="button" class="btn btn-parchment btn-small" id="tp-toggle-detail" aria-expanded="${state.tpShowDetail}">
+              ${state.tpShowDetail ? "Tutup Tabel Guru" : "Tabel ABCD & Indikator (Guru)"}
+            </button>
             <a href="#${state.tpTab}" class="btn btn-green" data-nav="${state.tpTab}">Buka Materi ${state.tpTab === "bab5" ? "Bab 5" : "Bab 6"}</a>
           </div>
-
-          ${
-            state.tpShowPoster
-              ? `
-                <div class="poster-preview-box">
-                  <img src="assets/${state.tpTab === "bab5" ? "poster-tp-bab5-ringkas.jpg" : "poster-tp-bab6.jpg"}" alt="Poster ilustrasi Tujuan Pembelajaran ${state.tpTab === "bab5" ? "Bab 5" : "Bab 6"}">
-                </div>
-              `
-              : ""
-          }
 
           ${
             state.tpShowDetail
@@ -808,8 +792,6 @@
         renderCurrentView();
       });
     });
-    const pBtn = document.getElementById("tp-toggle-poster");
-    if (pBtn) pBtn.addEventListener("click", () => { playTone("step"); state.tpShowPoster = !state.tpShowPoster; renderCurrentView(); });
     const dBtn = document.getElementById("tp-toggle-detail");
     if (dBtn) dBtn.addEventListener("click", () => { playTone("step"); state.tpShowDetail = !state.tpShowDetail; renderCurrentView(); });
   }
@@ -823,7 +805,7 @@
       const room = DATA.bab5.rooms.find((r) => r.id === state.bab5Room) || DATA.bab5.rooms[0];
       content = `
         <div class="buddy-strip">
-          <img src="assets/bolang-boy.jpg" alt="Bolang">
+          <img src="assets/bolang-chibi-boy.svg" alt="Bolang">
           <p><strong>Denah</strong> adalah gambar letak tempat dalam ukuran kecil. Coba klik ruangan pada denah di bawah!</p>
         </div>
 
@@ -882,7 +864,7 @@
       const dir = DATA.bab5.compassDirections.find((d) => d.code === state.bab5Compass) || DATA.bab5.compassDirections[0];
       content = `
         <div class="buddy-strip">
-          <img src="assets/bolang-girl.jpg" alt="Sahabat Bolang">
+          <img src="assets/bolang-chibi-girl.svg" alt="Sahabat Bolang">
           <p><strong>Arah Mata Angin</strong> membantu kita membaca rute perjalanan. Tekan arah U, T, S, atau B untuk memutar kompas!</p>
         </div>
 
@@ -948,7 +930,7 @@
       const buatIcons = ["house", "school", "bridge", "water", "park", "road", "road", "mountain"];
       content = `
         <div class="buddy-strip">
-          <img src="assets/bolang-boy.jpg" alt="Bolang">
+          <img src="assets/bolang-chibi-boy.svg" alt="Bolang">
           <p><strong>Kenampakan Buatan</strong> dibangun oleh manusia. Pada denah, tempat digambar memakai <strong>simbol</strong> supaya mudah dibaca!</p>
         </div>
 
@@ -959,7 +941,7 @@
     } else {
       content = `
         <div class="buddy-strip">
-          <img src="assets/bolang-girl.jpg" alt="Sahabat Bolang">
+          <img src="assets/bolang-chibi-girl.svg" alt="Sahabat Bolang">
           <p><strong>Tebak Cepat!</strong> Coba jawab dulu di hatimu, lalu ketuk kartunya untuk membuka kunci jawaban.</p>
         </div>
         <div class="flash-grid">
@@ -1097,7 +1079,7 @@
       const sel = DATA.bab6.wilayah.find((w) => w.level === state.bab6Level) || DATA.bab6.wilayah[0];
       content = `
         <div class="buddy-strip">
-          <img src="assets/bolang-boy.jpg" alt="Bolang">
+          <img src="assets/bolang-chibi-boy.svg" alt="Bolang">
           <p><strong>Di Manakah Aku di Peta?</strong> Klik salah satu tingkatan wilayah dari Provinsi (terbesar) sampai RT (terdekat rumahmu)!</p>
         </div>
 
@@ -1946,7 +1928,7 @@
         </div>
 
         <figure class="mascot-card">
-          <img src="assets/bolang-girl.jpg" alt="Slot foto kelompok penyusun PGMI 7A">
+          <img src="assets/bolang-chibi-girl.svg" alt="Slot foto kelompok penyusun PGMI 7A">
         </figure>
       </section>
 
