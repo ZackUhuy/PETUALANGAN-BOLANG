@@ -1389,14 +1389,20 @@ p {
 /* Games */
 .map-game-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
-  gap: 20px;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 18px;
   align-items: start;
+}
+
+.map-game-layout > * {
+  min-width: 0;
 }
 
 .map-compass-legend {
   display: flex;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 10px;
   margin-bottom: 8px;
   font-size: 0.82rem;
   font-weight: 700;
@@ -1414,6 +1420,7 @@ p {
 }
 
 .map-cell {
+  min-width: 0;
   aspect-ratio: 1 / 1;
   border-radius: 10px;
   border: 1.5px solid var(--border-soft);
@@ -1423,11 +1430,13 @@ p {
   align-items: center;
   justify-content: center;
   gap: 2px;
-  padding: 4px;
+  padding: 4px 2px;
   text-align: center;
   font-size: 0.7rem;
   font-weight: 700;
   line-height: 1.12;
+  overflow-wrap: break-word;
+  word-break: break-word;
 }
 
 .map-cell-icon {
@@ -1475,25 +1484,28 @@ p {
   color: #FFFFFF;
   font-size: 0.66rem;
   font-weight: 700;
+  white-space: nowrap;
 }
 
 .dpad {
   display: grid;
-  grid-template-columns: repeat(3, 84px);
-  grid-template-rows: repeat(3, 50px);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(3, 48px);
   gap: 8px;
-  justify-content: center;
-  margin: 14px 0;
+  width: 100%;
+  max-width: 268px;
+  margin: 14px auto;
 }
 
 .dpad-btn {
   min-height: 46px;
+  padding: 0 6px;
   border: 2.5px solid var(--wood-outline);
   border-radius: 12px;
   background: #FFFFFF;
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   cursor: pointer;
   box-shadow: 0 3px 0 var(--wood-outline);
 }
@@ -1596,6 +1608,8 @@ p {
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
+  flex: 1;
 }
 
 .ladder-rank {
@@ -1932,9 +1946,23 @@ p {
 
   .lab-grid,
   .discussion-layout,
-  .map-game-layout,
   .profil-top-grid {
     grid-template-columns: 1fr;
+  }
+
+  .map-game-layout {
+    grid-template-columns: minmax(0, 1.22fr) minmax(0, 0.78fr);
+    gap: 14px;
+  }
+
+  .map-cell {
+    font-size: 0.62rem;
+    padding: 3px 2px;
+  }
+
+  .map-cell-icon svg {
+    width: 20px;
+    height: 20px;
   }
 
   .profil-top-grid .mascot-card {
@@ -1943,14 +1971,20 @@ p {
   }
 }
 
-/* Breakpoint 2: Ponsel */
+/* Breakpoint 2: Ponsel & Tablet Sempit */
+@media (max-width: 720px) {
+  .map-game-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 680px) {
   body {
     padding-bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px));
   }
 
   .stage-shell {
-    padding: 12px 12px 44px;
+    padding: 12px 10px 44px;
   }
 
   .bolang-wood-plank {
@@ -1958,11 +1992,11 @@ p {
   }
 
   .wood-board {
-    padding: 10px;
+    padding: 9px;
   }
 
   .parchment-inner {
-    padding: 14px;
+    padding: 12px;
   }
 
   .menu-stage-grid {
@@ -2001,14 +2035,41 @@ p {
     justify-items: center;
   }
 
+  .map-grid {
+    gap: 4px;
+    padding: 6px;
+    border-radius: 14px;
+  }
+
+  .map-compass-legend {
+    font-size: 0.74rem;
+  }
+
   .map-cell {
-    font-size: 0.58rem;
-    padding: 2px;
+    aspect-ratio: auto;
+    min-height: 58px;
+    font-size: 0.56rem;
+    line-height: 1.08;
+    padding: 3px 2px;
+    border-radius: 8px;
   }
 
   .map-cell-icon svg {
-    width: 16px;
-    height: 16px;
+    width: 17px;
+    height: 17px;
+  }
+
+  .player-token {
+    font-size: 0.56rem;
+    padding: 1px 4px;
+  }
+
+  .dpad {
+    gap: 6px;
+  }
+
+  .dpad-btn {
+    font-size: 0.84rem;
   }
 
   .mobile-bottom-nav {
@@ -2042,6 +2103,59 @@ p {
   .bottom-nav-item.is-active {
     background: var(--sun-gold);
     color: var(--ink-primary);
+  }
+}
+
+/* Breakpoint 3: Ponsel Layar Kecil (<= 400px) */
+@media (max-width: 400px) {
+  .stage-shell {
+    padding: 10px 8px 44px;
+  }
+
+  .wood-board {
+    padding: 7px;
+  }
+
+  .parchment-inner {
+    padding: 10px;
+  }
+
+  .map-grid {
+    gap: 3px;
+    padding: 5px;
+  }
+
+  .map-cell {
+    min-height: 54px;
+    font-size: 0.52rem;
+    padding: 2px 1px;
+  }
+
+  .map-cell-icon svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .player-token {
+    font-size: 0.5rem;
+    padding: 1px 3px;
+  }
+
+  .ladder-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .ladder-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .ladder-move {
+    width: 100%;
   }
 }
 
