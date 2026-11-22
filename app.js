@@ -26,13 +26,16 @@
       gameLadder: false,
       gameRole: false
     },
-    cpFilter: "all",
+    cpShowFull: false,
     tpTab: "bab5",
-    bab5Topic: "a",
+    tpShowPoster: false,
+    tpShowDetail: false,
+    bab5Slide: 0,
     bab5Room: "tamu",
     bab5Compass: "U",
-    bab5FeatureFilter: "all",
-    bab6Topic: "a",
+    bab5FeatureTab: "daratan",
+    bab5Flipped: {},
+    bab6Slide: 0,
     bab6Level: 1,
     bab6Flipped: {},
     quizMode: "bab5",
@@ -113,10 +116,7 @@
     try {
       if (!audioCtx) audioCtx = new AudioContextClass();
       if (audioCtx.state === "suspended") {
-        audioCtx
-          .resume()
-          .then(() => fn(audioCtx))
-          .catch(() => {});
+        audioCtx.resume().then(() => fn(audioCtx)).catch(() => {});
       } else {
         fn(audioCtx);
       }
@@ -168,15 +168,15 @@
     if (!state.bgmEnabled || document.hidden) return;
     withAudioContext((ctx) => {
       const now = ctx.currentTime + 0.01;
-      const duckFactor = state.isSpeaking ? 0.35 : 1;
+      const duck = state.isSpeaking ? 0.35 : 1;
       const melFreq = BGM_MELODY[bgmStep % BGM_MELODY.length];
       if (melFreq) {
-        scheduleEnvelopeNote(ctx, melFreq, now, 0.28, "sine", 0.055 * duckFactor);
-        scheduleEnvelopeNote(ctx, melFreq * 2, now, 0.14, "triangle", 0.015 * duckFactor);
+        scheduleEnvelopeNote(ctx, melFreq, now, 0.28, "sine", 0.055 * duck);
+        scheduleEnvelopeNote(ctx, melFreq * 2, now, 0.14, "triangle", 0.015 * duck);
       }
       if (bgmStep % 4 === 0) {
         const bassFreq = BGM_BASS[Math.floor((bgmStep % 16) / 4)];
-        scheduleEnvelopeNote(ctx, bassFreq, now, 0.55, "triangle", 0.04 * duckFactor);
+        scheduleEnvelopeNote(ctx, bassFreq, now, 0.55, "triangle", 0.04 * duck);
       }
       bgmStep = (bgmStep + 1) % BGM_MELODY.length;
     });
@@ -196,7 +196,16 @@
     }
   }
 
-  function stopNarration(shouldRender = false) {
+  function syncReadButtonState() {
+    const btn = document.getElementById("read-toggle");
+    if (!btn) return;
+    btn.setAttribute("aria-pressed", String(state.isSpeaking));
+    btn.setAttribute("aria-label", state.isSpeaking ? "Hentikan narasi suara" : "Bacakan halaman ini");
+    const span = btn.querySelector("span");
+    if (span) span.textContent = state.isSpeaking ? "Stop" : "Bacakan";
+  }
+
+  function stopNarration(shouldSync = false) {
     if ("speechSynthesis" in window) {
       try {
         window.speechSynthesis.cancel();
@@ -206,117 +215,90 @@
     }
     if (state.isSpeaking) {
       state.isSpeaking = false;
-      if (shouldRender) renderCurrentView();
+      if (shouldSync) syncReadButtonState();
     }
   }
 
   function getCurrentNarrationText() {
     switch (state.route) {
       case "cover":
-        return "Halo, aku Bolang! Selamat datang di media pembelajaran interaktif IPAS kelas 3 SD dan MI. Ayo mulai petualangan untuk mempelajari denah, kenampakan alam dan buatan pada Bab 5, serta pemerintahan daerah pada Bab 6.";
+        return "Halo teman-teman! Selamat datang di Bolang Petualang, media belajar IPAS kelas 3 SD dan MI. Ayo tekan tombol Mulai Petualangan untuk menjelajahi Indonesia!";
       case "menu":
-        return "Ini adalah Menu Utama Petualangan Bolang. Pilih salah satu dari delapan pos belajar: Capaian Pembelajaran, Tujuan Pembelajaran tiap bab, Materi Bab 5, Materi Bab 6, Kuis Digital, Ruang Diskusi, Games Edukasi, dan Profil Kita.";
+        return "Ini adalah Peta Petualangan Bolang. Pilih salah satu dari delapan pos: Capaian Pembelajaran, Tujuan Pembelajaran tiap bab, Materi Bab 5, Materi Bab 6, Kuis, Ruang Diskusi, Games, atau Profil Kita.";
       case "cp":
-        return `Capaian Pembelajaran IPAS Fase B. ${DATA.cp.ringkasan} Terdapat dua elemen utama, yaitu Pemahaman IPAS dan enam tahap Keterampilan Proses.`;
-      case "tp": {
-        const bab = state.tpTab === "bab6" ? DATA.tp.bab6 : DATA.tp.bab5;
-        return `Tujuan Pembelajaran ${bab.judul}. ${bab.tpBuku.join(" ")}`;
-      }
+        return "Capaian Pembelajaran IPAS Fase B. Pada akhir Fase B, kamu akan memahami lingkungan sekitar lewat denah dan bentang alam, serta mengenal peran pemimpin di masyarakat melalui enam langkah pengamatan.";
+      case "tp":
+        return state.tpTab === "bab5"
+          ? "Tujuan Pembelajaran Bab 5 Denah dan Peta. Satu, menyebutkan empat arah mata angin. Dua, menunjukkan posisi ruangan pada denah. Tiga, menjelaskan fungsi denah dan peta. Empat, mengenali simbol peta. Lima, membuat denah sederhana."
+          : "Tujuan Pembelajaran Bab 6 Pemerintahan Daerah. Satu, mengurutkan wilayah dari desa sampai kabupaten atau kota. Dua, menjelaskan peran pemimpin daerah. Tiga, menghubungkan layanan kantor daerah dengan kebutuhan warga. Empat, menentukan pejabat yang tepat untuk membantu warga.";
       case "bab5": {
-        if (state.bab5Topic === "a") {
-          return "Bab 5 Topik A, Denah Rumahku. Denah adalah gambar yang menunjukkan letak suatu tempat atau susunan suatu bangunan dalam ukuran lebih kecil dari aslinya. Komponen denah terdiri atas judul, nama tempat, gambaran lokasi, dan arah mata angin. Coba klik ruangan pada denah rumah di bawah untuk melihat fungsinya.";
-        }
-        if (state.bab5Topic === "b") {
-          return "Bab 5 Topik B, Denah Tempat Tinggalku dan Arah Mata Angin. Empat arah mata angin utama adalah Utara, Selatan, Barat, dan Timur. Matahari terbit dari arah Timur dan terbenam di arah Barat. Jika berdiri menghadap Utara, sebelah kanan adalah Timur dan sebelah kiri adalah Barat.";
-        }
-        if (state.bab5Topic === "c") {
-          return "Bab 5 Topik C, Kenampakan Alam dan Kenampakan Buatan. Kenampakan alam terbentuk secara alami, meliputi daratan seperti gunung, bukit, lembah, tanjung, dan pantai, serta perairan seperti sungai, danau, rawa, laut, teluk, dan selat. Kenampakan buatan dibangun manusia, seperti rumah, sekolah, jembatan, waduk, dan jalan raya.";
-        }
-        return "Bab 5 Topik D, Contoh Penggunaan Denah, Aktivitas Belajar, dan Coba Pahami. Denah membantu kita menemukan lokasi di rumah, sekolah, lingkungan sekitar, maupun tempat wisata tanpa tersesat.";
+        const texts = [
+          "Kartu 1, Denah Rumahku. Denah adalah gambar letak tempat atau ruangan dalam ukuran lebih kecil. Klik ruangan pada denah rumah untuk mengenal fungsinya!",
+          "Kartu 2, Arah Mata Angin dan Kompas. Matahari terbit dari Timur dan terbenam di Barat. Saat menghadap Utara, kananmu Timur dan kirimu Barat. Coba putar kompasnya!",
+          "Kartu 3, Kenampakan Alam. Terbentuk alami, terbagi menjadi daratan seperti gunung, bukit, lembah, tanjung, pantai, dan perairan seperti sungai, danau, rawa, laut, teluk, selat.",
+          "Kartu 4, Kenampakan Buatan dan Simbol Denah. Kenampakan buatan dibangun manusia, seperti rumah, sekolah, jembatan, waduk, taman, dan jalan raya.",
+          "Kartu 5, Tebak Cepat Bab 5. Ketuk kartu pertanyaan untuk membalik dan melihat jawabannya!"
+        ];
+        return texts[state.bab5Slide] || texts[0];
       }
       case "bab6": {
-        if (state.bab6Topic === "a") {
-          return "Bab 6 Topik A, Kota atau Kabupaten Tempat Aku Tinggal. Setiap daerah memiliki lambang daerah yang mencerminkan ciri khasnya. Kota dipimpin oleh Wali Kota, sedangkan kabupaten dipimpin oleh Bupati. Kepala desa dipilih langsung warga melalui Pilkades, sedangkan lurah ditunjuk oleh bupati atau wali kota.";
-        }
-        if (state.bab6Topic === "b") {
-          return "Bab 6 Topik B, Pemerintahan di Daerahku. Urutan tingkatan wilayah dari terbesar hingga terkecil adalah Provinsi, Kota atau Kabupaten, Kecamatan, Kelurahan atau Desa, Rukun Warga atau RW, dan Rukun Tetangga atau RT. Coba klik setiap tingkatan untuk mengenal pemimpinnya.";
-        }
-        if (state.bab6Topic === "c") {
-          return "Bab 6 Topik C, Mengenal Tugas Pemimpin di Daerahku. Ketua RT dan RW menjadi sarana komunikasi dua arah warga dengan kelurahan atau desa. Lurah dan Kepala Desa melakukan pemberdayaan masyarakat. Camat mengoordinasikannya di tingkat kecamatan. Bupati dan Wali Kota melindungi masyarakat serta menyelenggarakan layanan pendidikan dan kesehatan.";
-        }
-        return "Bab 6 Topik D, Kartu Istilah Penting, Proyek Mini Wilayah Tempat Aku Tinggal, dan Rangkuman Bab 6. Ketuk kartu istilah untuk membuka arti lambang, logo, hierarki, aspirasi, Pilkada, dan Pilkades.";
+        const texts = [
+          "Kartu 1, Lambang Daerah dan Ibu Kota. Setiap daerah punya lambang khas. Ibu kota menjadi pusat pemerintahan, pendidikan, informasi, dan ekonomi.",
+          "Kartu 2, Desa, Kelurahan, dan RT RW. Desa dipimpin Kepala Desa lewat Pilkades, Kelurahan dipimpin Lurah yang ditunjuk. Satu RT minimal 30 keluarga, satu RW terdiri dari 3 sampai 10 RT.",
+          "Kartu 3, Tangga Wilayah dari Provinsi sampai RT. Klik setiap tingkatan wilayah untuk mengenal pemimpin dan tugasnya.",
+          "Kartu 4, Tugas Pemimpin, Pilkada, dan Pilkades. RT RW menghubungkan warga, Lurah dan Kepala Desa memberdayakan warga, Camat mengoordinasikan kecamatan, Bupati dan Wali Kota melayani pendidikan dan kesehatan.",
+          "Kartu 5, Kartu Istilah Penting dan Wilayah Tempat Tinggalku. Ketuk kartu untuk melihat arti setiap istilah!"
+        ];
+        return texts[state.bab6Slide] || texts[0];
       }
       case "kuis": {
-        if (state.quizFinished) {
-          return `Misi kuis selesai! Kamu menjawab benar ${state.quizScore} dari ${state.quizQuestions.length} soal.`;
-        }
+        if (state.quizFinished) return `Hebat! Kuis selesai dengan benar ${state.quizScore} dari ${state.quizQuestions.length} soal.`;
         const q = state.quizQuestions[state.quizIndex];
-        if (!q) return "Kuis Digital Petualangan Bolang.";
-        return `Soal ${state.quizIndex + 1}. ${q.q} Pilihan A: ${q.options[0]}. Pilihan B: ${q.options[1]}. Pilihan C: ${q.options[2]}. Pilihan D: ${q.options[3]}.`;
+        return q ? `Soal ${state.quizIndex + 1}. ${q.q} A: ${q.options[0]}. B: ${q.options[1]}. C: ${q.options[2]}. D: ${q.options[3]}.` : "Kuis Bolang Petualang.";
       }
       case "diskusi": {
-        const prompt = DATA.discussionPrompts.find((p) => p.id === state.discussionTopic) || DATA.discussionPrompts[0];
-        return `Ruang Diskusi Kelas. Topik terpilih: ${prompt.title}. ${prompt.prompt}`;
+        const p = DATA.discussionPrompts.find((x) => x.id === state.discussionTopic) || DATA.discussionPrompts[0];
+        return `Ruang Diskusi. Topik: ${p.title}. ${p.prompt}`;
       }
-      case "games": {
-        if (state.gameTab === "map") {
-          const m = DATA.games.mapMissions[state.mapMissionIdx];
-          return `Games Edukasi, Misi Cari Jalan. ${m.title}. ${m.brief}`;
-        }
-        if (state.gameTab === "sort") {
-          const c = DATA.games.kenampakanCards[state.sortIndex];
-          return state.sortDone
-            ? `Permainan Pilah Kenampakan selesai dengan skor ${state.sortScore}.`
-            : `Permainan Pilah Kenampakan. Termasuk kategori manakah ${c.nama}? Pilih Alam Daratan, Alam Perairan, atau Kenampakan Buatan.`;
-        }
-        if (state.gameTab === "ladder") {
-          return "Permainan Susun Wilayah. Gunakan tombol Naik dan Turun untuk menyusun urutan wilayah dari nomor satu yang terbesar, yaitu Provinsi, sampai nomor enam yang terkecil, yaitu RT.";
-        }
-        const r = DATA.games.roleCases[state.roleIndex];
-        return state.roleDone
-          ? `Permainan Siapa yang Bertugas selesai dengan skor ${state.roleScore}.`
-          : `Permainan Siapa yang Bertugas. ${r.kasus} Siapakah pemimpin yang paling tepat bertugas?`;
-      }
+      case "games":
+        return "Ayo bermain empat game seru Bolang: Misi Cari Jalan, Pilah Kenampakan, Susun Wilayah, dan Siapa yang Bertugas!";
       case "profil":
-        return "Profil Kita. Media pembelajaran interaktif Petualangan Bolang IPAS Kelas 3 ini disusun oleh Kelompok 1, Kelas PGMI 7A.";
+        return "Profil Kita. Media pembelajaran Bolang Petualang IPAS Kelas 3 ini disusun oleh Kelompok 1, Kelas PGMI 7A.";
       default:
-        return "Petualangan Bolang, Media Pembelajaran IPAS Kelas 3 SD dan MI.";
+        return "Bolang Petualang, IPAS Kelas 3 SD dan MI.";
     }
   }
 
   function toggleNarration() {
     if (!("speechSynthesis" in window) || typeof window.SpeechSynthesisUtterance === "undefined") {
-      state.audioNotice = "Browser ini belum mendukung fitur baca suara otomatis. Kamu tetap dapat menggunakan efek suara dan musik latar.";
+      state.audioNotice = "Browser ini belum mendukung baca suara otomatis. Kamu tetap bisa memakai efek suara dan musik.";
       renderCurrentView();
       return;
     }
-
     if (state.isSpeaking) {
       stopNarration(true);
       return;
     }
-
     state.audioNotice = "";
     try {
       window.speechSynthesis.cancel();
-      const text = getCurrentNarrationText();
-      const utter = new window.SpeechSynthesisUtterance(text);
+      const utter = new window.SpeechSynthesisUtterance(getCurrentNarrationText());
       utter.lang = "id-ID";
       utter.rate = 0.96;
-      utter.pitch = 1.04;
+      utter.pitch = 1.05;
       const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
       const idVoice = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith("id"));
       if (idVoice) utter.voice = idVoice;
       utter.onend = () => {
         state.isSpeaking = false;
-        renderCurrentView();
+        syncReadButtonState();
       };
       utter.onerror = () => {
         state.isSpeaking = false;
-        renderCurrentView();
+        syncReadButtonState();
       };
       state.isSpeaking = true;
-      renderCurrentView();
+      syncReadButtonState();
       window.speechSynthesis.speak(utter);
     } catch {
       state.isSpeaking = false;
@@ -326,8 +308,7 @@
   }
 
   function loadInitialState() {
-    const savedSound = safeGetStorage(STORAGE_KEYS.sound, true);
-    state.soundEnabled = Boolean(savedSound);
+    state.soundEnabled = Boolean(safeGetStorage(STORAGE_KEYS.sound, true));
     const savedProgress = safeGetStorage(STORAGE_KEYS.progress, null);
     if (savedProgress && typeof savedProgress === "object") {
       state.progress = { ...state.progress, ...savedProgress };
@@ -346,7 +327,7 @@
   }
 
   function getProgressSummary() {
-    const milestones = [
+    const list = [
       state.progress.bab5,
       state.progress.bab6,
       state.progress.kuis,
@@ -354,139 +335,111 @@
       state.progress.gameSort || state.progress.gameLadder,
       state.progress.gameRole
     ];
-    const done = milestones.filter(Boolean).length;
-    const total = milestones.length;
-    return { done, total, pct: Math.round((done / total) * 100) };
+    const done = list.filter(Boolean).length;
+    return { done, total: list.length, pct: Math.round((done / list.length) * 100) };
   }
 
   function updateProgressIndicators() {
-    const summary = getProgressSummary();
+    const s = getProgressSummary();
     const drawerText = document.getElementById("drawer-progress-text");
-    if (drawerText) {
-      drawerText.textContent = `Progres belajar: ${summary.done} dari ${summary.total} misi selesai`;
-    }
+    if (drawerText) drawerText.textContent = `Progres belajar: ${s.done} dari ${s.total} misi selesai`;
   }
 
-  function renderSoundButtonHtml() {
-    const iconSvg = state.soundEnabled
-      ? `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.8 5.2a9.5 9.5 0 0 1 0 13.6"/></svg>`
-      : `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>`;
-    return `
-      <button type="button" class="hud-btn" id="sound-toggle" aria-pressed="${state.soundEnabled}" aria-label="${state.soundEnabled ? "Matikan efek suara" : "Aktifkan efek suara"}">
-        ${iconSvg}
-        <span>${state.soundEnabled ? "Efek Suara: Aktif" : "Efek Suara: Mati"}</span>
-      </button>
-    `;
+  // Kumpulan ilustrasi kartun warna-warni khusus anak kelas 3 SD
+  function cartoonArt(name, size = 60) {
+    const arts = {
+      compass: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="#FFD54F" stroke="#4A2107" stroke-width="3.5"/><circle cx="32" cy="32" r="20" fill="#FFFDF5" stroke="#8C4514" stroke-width="2"/><polygon points="32,12 38,32 32,29 26,32" fill="#D94E2A" stroke="#4A2107" stroke-width="1.5"/><polygon points="32,52 38,32 32,35 26,32" fill="#1A5FB4" stroke="#4A2107" stroke-width="1.5"/><circle cx="32" cy="32" r="4" fill="#FFD54F" stroke="#4A2107" stroke-width="2"/></svg>`,
+      target: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><circle cx="30" cy="34" r="22" fill="#D94E2A" stroke="#4A2107" stroke-width="3"/><circle cx="30" cy="34" r="15" fill="#FFFDF5" stroke="#4A2107" stroke-width="2.5"/><circle cx="30" cy="34" r="8" fill="#D94E2A" stroke="#4A2107" stroke-width="2"/><path d="M54 10L32 32" stroke="#4A2107" stroke-width="4" stroke-linecap="round"/><polygon points="48,8 56,8 56,16 50,14" fill="#38BDF8" stroke="#4A2107" stroke-width="2"/></svg>`,
+      map: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><polygon points="6,16 23,10 41,16 58,10 58,48 41,54 23,48 6,54" fill="#86EFAC" stroke="#4A2107" stroke-width="3" stroke-linejoin="round"/><polygon points="23,10 41,16 41,54 23,48" fill="#60A5FA" stroke="#4A2107" stroke-width="2.5"/><path d="M44 10C38 10 34 14 34 20C34 28 44 36 44 36C44 36 54 28 54 20C54 14 50 10 44 10Z" fill="#EF4444" stroke="#4A2107" stroke-width="2.5"/><circle cx="44" cy="20" r="4" fill="#FFFFFF"/></svg>`,
+      civic: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><rect x="10" y="28" width="44" height="28" fill="#FFFDF5" stroke="#4A2107" stroke-width="3"/><polygon points="6,28 32,10 58,28" fill="#D94E2A" stroke="#4A2107" stroke-width="3" stroke-linejoin="round"/><rect x="26" y="38" width="12" height="18" fill="#9B5218" stroke="#4A2107" stroke-width="2.5"/><rect x="15" y="34" width="7" height="9" fill="#60A5FA" stroke="#4A2107" stroke-width="2"/><rect x="42" y="34" width="7" height="9" fill="#60A5FA" stroke="#4A2107" stroke-width="2"/><circle cx="32" cy="21" r="4" fill="#FFD54F" stroke="#4A2107" stroke-width="1.8"/></svg>`,
+      quiz: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><circle cx="32" cy="30" r="22" fill="#FFFDF5" stroke="#4A2107" stroke-width="3.5"/><path d="M22 50L16 58L28 52" fill="#FFFDF5" stroke="#4A2107" stroke-width="3" stroke-linejoin="round"/><path d="M25 23C25 18 28 16 32 16C36 16 39 18 39 22C39 26 34 27 33 31V33" fill="none" stroke="#D94E2A" stroke-width="5" stroke-linecap="round"/><circle cx="33" cy="40" r="3" fill="#D94E2A"/></svg>`,
+      chat: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><rect x="8" y="10" width="38" height="26" rx="12" fill="#60A5FA" stroke="#4A2107" stroke-width="3"/><circle cx="20" cy="23" r="3" fill="#FFFFFF"/><circle cx="28" cy="23" r="3" fill="#FFFFFF"/><circle cx="36" cy="23" r="3" fill="#FFFFFF"/><rect x="22" y="30" width="34" height="24" rx="11" fill="#FFD54F" stroke="#4A2107" stroke-width="3"/><line x1="30" y1="40" x2="48" y2="40" stroke="#4A2107" stroke-width="3" stroke-linecap="round"/><line x1="30" y1="47" x2="43" y2="47" stroke="#4A2107" stroke-width="3" stroke-linecap="round"/></svg>`,
+      game: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><rect x="8" y="18" width="48" height="30" rx="15" fill="#2563EB" stroke="#4A2107" stroke-width="3.5"/><line x1="22" y1="26" x2="22" y2="40" stroke="#FFFDF5" stroke-width="4" stroke-linecap="round"/><line x1="15" y1="33" x2="29" y2="33" stroke="#FFFDF5" stroke-width="4" stroke-linecap="round"/><circle cx="42" cy="29" r="3.5" fill="#FFD54F" stroke="#4A2107" stroke-width="1.5"/><circle cx="48" cy="36" r="3.5" fill="#4ADE80" stroke="#4A2107" stroke-width="1.5"/></svg>`,
+      group: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><circle cx="22" cy="24" r="9" fill="#FDBA74" stroke="#4A2107" stroke-width="3"/><circle cx="42" cy="24" r="9" fill="#FDBA74" stroke="#4A2107" stroke-width="3"/><path d="M9 52C9 42 15 37 22 37C29 37 35 42 35 52" fill="#35A847" stroke="#4A2107" stroke-width="3"/><path d="M29 52C29 42 35 37 42 37C49 37 55 42 55 52" fill="#D94E2A" stroke="#4A2107" stroke-width="3"/></svg>`,
+      book: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><path d="M8 16C16 14 26 16 32 20C38 16 48 14 56 16V48C48 46 38 48 32 52C26 48 16 46 8 48Z" fill="#FFFDF5" stroke="#4A2107" stroke-width="3" stroke-linejoin="round"/><line x1="32" y1="20" x2="32" y2="52" stroke="#4A2107" stroke-width="3"/><rect x="42" y="16" width="6" height="16" fill="#EF4444" stroke="#4A2107" stroke-width="2"/></svg>`,
+      house: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><polygon points="8,30 32,10 56,30" fill="#D94E2A" stroke="#4A2107" stroke-width="3" stroke-linejoin="round"/><rect x="14" y="30" width="36" height="24" fill="#FFF5D6" stroke="#4A2107" stroke-width="3"/><rect x="27" y="40" width="10" height="14" fill="#9B5218" stroke="#4A2107" stroke-width="2.5"/><rect x="18" y="35" width="7" height="7" fill="#60A5FA" stroke="#4A2107" stroke-width="2"/><rect x="39" y="35" width="7" height="7" fill="#60A5FA" stroke="#4A2107" stroke-width="2"/></svg>`,
+      school: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><rect x="8" y="28" width="48" height="26" fill="#FEF3C7" stroke="#4A2107" stroke-width="3"/><polygon points="6,28 32,12 58,28" fill="#DC2626" stroke="#4A2107" stroke-width="3"/><rect x="26" y="38" width="12" height="16" fill="#9B5218" stroke="#4A2107" stroke-width="2.5"/><line x1="32" y1="4" x2="32" y2="12" stroke="#4A2107" stroke-width="2.5"/><rect x="32" y="4" width="10" height="6" fill="#EF4444" stroke="#4A2107" stroke-width="1.5"/></svg>`,
+      mountain: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="12" fill="#BAE6FD" stroke="#4A2107" stroke-width="2.5"/><polygon points="8,54 28,16 48,54" fill="#22C55E" stroke="#4A2107" stroke-width="2.8" stroke-linejoin="round"/><polygon points="28,54 44,24 58,54" fill="#16A34A" stroke="#4A2107" stroke-width="2.8" stroke-linejoin="round"/><polygon points="22,28 28,16 34,28 28,25" fill="#FFFFFF"/></svg>`,
+      hill: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="12" fill="#BAE6FD" stroke="#4A2107" stroke-width="2.5"/><path d="M4 54 Q22 20 42 54Z" fill="#4ADE80" stroke="#4A2107" stroke-width="2.5"/><path d="M24 54 Q44 26 60 54Z" fill="#22C55E" stroke="#4A2107" stroke-width="2.5"/><circle cx="48" cy="16" r="6" fill="#FFD54F" stroke="#4A2107" stroke-width="2"/></svg>`,
+      water: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="12" fill="#38BDF8" stroke="#4A2107" stroke-width="2.5"/><path d="M10 26 Q20 18 32 26 T54 26" fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round"/><path d="M10 39 Q20 31 32 39 T54 39" fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round"/><path d="M10 50 Q20 43 32 50 T54 50" fill="none" stroke="#BAE6FD" stroke-width="3" stroke-linecap="round"/></svg>`,
+      beach: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="12" fill="#7DD3FC" stroke="#4A2107" stroke-width="2.5"/><rect x="4" y="34" width="56" height="26" rx="8" fill="#0284C7"/><path d="M4 44 Q32 34 60 48 L60 60 L4 60Z" fill="#FDE68A" stroke="#4A2107" stroke-width="2"/><circle cx="46" cy="18" r="7" fill="#FFD54F" stroke="#4A2107" stroke-width="2"/></svg>`,
+      bridge: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="12" fill="#BAE6FD" stroke="#4A2107" stroke-width="2.5"/><rect x="4" y="42" width="56" height="18" fill="#38BDF8"/><path d="M8 40 H56" stroke="#75360C" stroke-width="5" stroke-linecap="round"/><path d="M14 40 Q32 18 50 40" fill="none" stroke="#B83B1A" stroke-width="4"/></svg>`,
+      road: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="12" fill="#86EFAC" stroke="#4A2107" stroke-width="2.5"/><polygon points="22,60 28,8 36,8 42,60" fill="#475569" stroke="#4A2107" stroke-width="2.5"/><line x1="32" y1="14" x2="32" y2="54" stroke="#FFD54F" stroke-width="3" stroke-dasharray="6 6"/></svg>`,
+      park: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="12" fill="#DCFCE7" stroke="#4A2107" stroke-width="2.5"/><rect x="29" y="34" width="6" height="18" fill="#9B5218" stroke="#4A2107" stroke-width="2"/><circle cx="32" cy="24" r="14" fill="#22C55E" stroke="#4A2107" stroke-width="2.8"/></svg>`,
+      leader: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><circle cx="32" cy="24" r="12" fill="#FDBA74" stroke="#4A2107" stroke-width="3"/><path d="M18 18 Q32 8 46 18Z" fill="#75360C" stroke="#4A2107" stroke-width="2.5"/><circle cx="28" cy="24" r="2" fill="#2B1A0E"/><circle cx="36" cy="24" r="2" fill="#2B1A0E"/><path d="M28 29 Q32 32 36 29" fill="none" stroke="#2B1A0E" stroke-width="2" stroke-linecap="round"/><path d="M14 54 C14 42 22 37 32 37 C42 37 50 42 50 54Z" fill="#1A5FB4" stroke="#4A2107" stroke-width="3"/></svg>`,
+      village: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="12" fill="#BAE6FD" stroke="#4A2107" stroke-width="2.5"/><path d="M4 42 Q32 30 60 42 L60 60 L4 60Z" fill="#4ADE80" stroke="#4A2107" stroke-width="2"/><polygon points="16,38 32,20 48,38" fill="#B83B1A" stroke="#4A2107" stroke-width="2.5"/><rect x="21" y="38" width="22" height="16" fill="#FFF5D6" stroke="#4A2107" stroke-width="2.5"/></svg>`,
+      sun: `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><circle cx="32" cy="32" r="14" fill="#FFD54F" stroke="#4A2107" stroke-width="3"/><g stroke="#F59E0B" stroke-width="4" stroke-linecap="round"><line x1="32" y1="6" x2="32" y2="12"/><line x1="32" y1="52" x2="32" y2="58"/><line x1="6" y1="32" x2="12" y2="32"/><line x1="52" y1="32" x2="58" y2="32"/><line x1="14" y1="14" x2="18" y2="18"/><line x1="46" y1="46" x2="50" y2="50"/><line x1="50" y1="14" x2="46" y2="18"/><line x1="18" y1="46" x2="14" y2="50"/></g></svg>`
+    };
+    return arts[name] || arts.compass;
   }
 
-  function renderBgmButtonHtml() {
-    return `
-      <button type="button" class="hud-btn" id="bgm-toggle" aria-pressed="${state.bgmEnabled}" aria-label="${state.bgmEnabled ? "Matikan musik latar" : "Putar musik latar petualangan"}">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M9 18V5l12-2v13"/>
-          <circle cx="6" cy="18" r="3"/>
-          <circle cx="18" cy="16" r="3"/>
-        </svg>
-        <span>${state.bgmEnabled ? "Musik: Aktif" : "Musik: Mati"}</span>
-      </button>
-    `;
-  }
+  function renderHud(showBack = true, backTarget = "menu", backLabel = "KEMBALI") {
+    const soundIcon = state.soundEnabled
+      ? `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.8 5.2a9.5 9.5 0 0 1 0 13.6"/></svg>`
+      : `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>`;
 
-  function renderReadButtonHtml() {
-    return `
-      <button type="button" class="hud-btn hud-btn--speaking" id="read-toggle" aria-pressed="${state.isSpeaking}" aria-label="${state.isSpeaking ? "Hentikan narasi suara" : "Bacakan halaman ini dengan suara"}">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          ${
-            state.isSpeaking
-              ? `<rect x="6" y="6" width="12" height="12" rx="2"/>`
-              : `<path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/>`
-          }
-        </svg>
-        <span>${state.isSpeaking ? "Hentikan Bacaan" : "Bacakan"}</span>
-      </button>
-    `;
-  }
-
-  function renderAudioNoticeHtml() {
-    return state.audioNotice ? `<p class="audio-notice" role="status">${escapeHtml(state.audioNotice)}</p>` : "";
-  }
-
-  function renderMenuDrawerBtnHtml() {
-    return `
-      <button type="button" class="hud-btn" id="menu-toggle" aria-expanded="false" aria-controls="mobile-drawer">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
-          <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
-        </svg>
-        <span>Peta Menu</span>
-      </button>
-    `;
-  }
-
-  function renderHomeIconBtnHtml() {
-    return `
-      <a href="#cover" class="home-icon-btn" data-nav="cover" aria-label="Kembali ke Halaman Cover">
-        <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
-          <path d="M12 3L2 11h3v9h5v-6h4v6h5v-9h3L12 3z"/>
-        </svg>
-      </a>
-    `;
-  }
-
-  function renderWoodBackBtnHtml(target = "menu", label = "KEMBALI") {
-    return `
-      <a href="#${target}" class="wood-back-btn" data-nav="${target}">
-        <span class="wood-leaf" aria-hidden="true">
-          <svg viewBox="0 0 20 20" width="16" height="16" fill="none">
-            <path d="M13 4L7 10L13 16" stroke="#FFF7DB" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </span>
-        <span>${escapeHtml(label)}</span>
-        <span class="wood-leaf" aria-hidden="true">
-          <svg viewBox="0 0 20 20" width="16" height="16" fill="none">
-            <path d="M4 15C5 8 11 4 17 4C16 11 12 16 4 15Z" fill="#63AE34" stroke="#2D6A3E" stroke-width="1.4"/>
-          </svg>
-        </span>
-      </a>
-    `;
-  }
-
-  function renderBuntingSvg() {
-    return `
-      <svg viewBox="0 0 1100 32" class="bunting-strip" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M0 3 Q550 14 1100 3" fill="none" stroke="#7A4420" stroke-width="2"/>
-        <polygon points="20,4 58,5 39,27" fill="#B83B1A"/>
-        <polygon points="88,6 126,7 107,28" fill="#FFA800"/>
-        <polygon points="156,7 194,8 175,29" fill="#2D6A3E"/>
-        <polygon points="224,8 262,9 243,30" fill="#1E5CA8"/>
-        <polygon points="292,9 330,9 311,30" fill="#B83B1A"/>
-        <polygon points="360,9 398,10 379,31" fill="#FFA800"/>
-        <polygon points="428,10 466,10 447,31" fill="#2D6A3E"/>
-        <polygon points="496,10 534,10 515,31" fill="#1E5CA8"/>
-        <polygon points="564,10 602,10 583,31" fill="#B83B1A"/>
-        <polygon points="632,10 670,9 651,31" fill="#FFA800"/>
-        <polygon points="700,9 738,9 719,30" fill="#2D6A3E"/>
-        <polygon points="768,9 806,8 787,30" fill="#1E5CA8"/>
-        <polygon points="836,8 874,7 855,29" fill="#B83B1A"/>
-        <polygon points="904,7 942,6 923,28" fill="#FFA800"/>
-        <polygon points="972,5 1010,4 991,27" fill="#2D6A3E"/>
-        <polygon points="1040,4 1078,3 1059,25" fill="#1E5CA8"/>
-      </svg>
-    `;
-  }
-
-  function renderSubpageHud(backTarget = "menu", backLabel = "KEMBALI") {
     return `
       <header class="hud-bar">
         <div class="hud-group">
-          ${renderHomeIconBtnHtml()}
-          ${renderMenuDrawerBtnHtml()}
-          ${renderSoundButtonHtml()}
-          ${renderBgmButtonHtml()}
-          ${renderReadButtonHtml()}
+          ${
+            state.route !== "cover"
+              ? `<a href="#cover" class="wood-circle-btn wood-circle-btn--icon" data-nav="cover" aria-label="Ke Halaman Cover">
+                  <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M12 3L2 11h3v9h5v-6h4v6h5v-9h3L12 3z"/></svg>
+                </a>`
+              : ""
+          }
+          <button type="button" class="wood-circle-btn" id="sound-toggle" aria-pressed="${state.soundEnabled}" aria-label="${state.soundEnabled ? "Matikan efek suara" : "Aktifkan efek suara"}">
+            ${soundIcon}
+            <span>${state.soundEnabled ? "Suara" : "Mati"}</span>
+          </button>
+          <button type="button" class="wood-circle-btn" id="bgm-toggle" aria-pressed="${state.bgmEnabled}" aria-label="${state.bgmEnabled ? "Matikan musik latar" : "Putar musik latar"}">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+            <span>${state.bgmEnabled ? "Musik On" : "Musik"}</span>
+          </button>
+          <button type="button" class="wood-circle-btn wood-circle-btn--speaking" id="read-toggle" aria-pressed="${state.isSpeaking}" aria-label="${state.isSpeaking ? "Hentikan narasi suara" : "Bacakan halaman ini"}">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              ${
+                state.isSpeaking
+                  ? `<rect x="6" y="6" width="12" height="12" rx="2"/>`
+                  : `<path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/>`
+              }
+            </svg>
+            <span>${state.isSpeaking ? "Stop" : "Bacakan"}</span>
+          </button>
+          <button type="button" class="wood-circle-btn" id="menu-toggle" aria-expanded="false" aria-controls="mobile-drawer">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <span>Menu</span>
+          </button>
         </div>
-        ${renderWoodBackBtnHtml(backTarget, backLabel)}
+
+        <div class="hud-group">
+          ${
+            state.route === "cover"
+              ? `<a href="#profil" class="btn btn-parchment btn-small" data-nav="profil">Profil Kita (PGMI 7A)</a>`
+              : showBack
+              ? `<a href="#${backTarget}" class="wood-circle-btn" data-nav="${backTarget}">
+                  <svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true"><path d="M13 4L7 10L13 16" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <span>${escapeHtml(backLabel)}</span>
+                </a>`
+              : ""
+          }
+        </div>
       </header>
-      ${renderAudioNoticeHtml()}
+      ${state.audioNotice ? `<p class="audio-notice" role="status">${escapeHtml(state.audioNotice)}</p>` : ""}
+    `;
+  }
+
+  function renderHeaderSign(title, subtitle, ribbonText = "") {
+    return `
+      <div class="bolang-header-sign">
+        <div class="bolang-wood-plank">
+          <div>
+            <h1>${escapeHtml(title)}</h1>
+            ${subtitle ? `<p class="bolang-plank-sub">${escapeHtml(subtitle)}</p>` : ""}
+          </div>
+        </div>
+        ${ribbonText ? `<span class="bolang-ribbon-pill">${escapeHtml(ribbonText)}</span>` : ""}
+      </div>
     `;
   }
 
@@ -502,9 +455,7 @@
     stopNarration(false);
     state.audioNotice = "";
     state.route = target;
-    if (window.location.hash !== `#${target}`) {
-      window.location.hash = target;
-    }
+    if (window.location.hash !== `#${target}`) window.location.hash = target;
     if (target === "bab5") markProgress("bab5");
     if (target === "bab6") markProgress("bab6");
     document.body.className = `scene-${target}`;
@@ -520,13 +471,10 @@
 
   function syncActiveNav(route) {
     document.querySelectorAll("[data-nav]").forEach((el) => {
-      const isActive = el.getAttribute("data-nav") === route;
-      el.classList.toggle("is-active", isActive);
-      if (isActive) {
-        el.setAttribute("aria-current", "page");
-      } else {
-        el.removeAttribute("aria-current");
-      }
+      const active = el.getAttribute("data-nav") === route;
+      el.classList.toggle("is-active", active);
+      if (active) el.setAttribute("aria-current", "page");
+      else el.removeAttribute("aria-current");
     });
   }
 
@@ -552,53 +500,23 @@
     backdrop.hidden = true;
     const toggle = document.getElementById("menu-toggle");
     if (toggle) toggle.setAttribute("aria-expanded", "false");
-    if (restoreFocus && lastDrawerTrigger && document.contains(lastDrawerTrigger)) {
-      lastDrawerTrigger.focus();
-    }
+    if (restoreFocus && lastDrawerTrigger && document.contains(lastDrawerTrigger)) lastDrawerTrigger.focus();
   }
 
   function renderCurrentView() {
     const root = document.getElementById("view-root");
     if (!root) return;
     switch (state.route) {
-      case "menu":
-        root.innerHTML = renderMenuView();
-        break;
-      case "cp":
-        root.innerHTML = renderCpView();
-        bindCpEvents();
-        break;
-      case "tp":
-        root.innerHTML = renderTpView();
-        bindTpEvents();
-        break;
-      case "bab5":
-        root.innerHTML = renderBab5View();
-        bindBab5Events();
-        break;
-      case "bab6":
-        root.innerHTML = renderBab6View();
-        bindBab6Events();
-        break;
-      case "kuis":
-        root.innerHTML = renderQuizView();
-        bindQuizEvents();
-        break;
-      case "diskusi":
-        root.innerHTML = renderDiscussionView();
-        bindDiscussionEvents();
-        break;
-      case "games":
-        root.innerHTML = renderGamesView();
-        bindGamesEvents();
-        break;
-      case "profil":
-        root.innerHTML = renderProfileView();
-        bindProfileEvents();
-        break;
-      default:
-        root.innerHTML = renderCoverView();
-        break;
+      case "menu": root.innerHTML = renderMenuView(); break;
+      case "cp": root.innerHTML = renderCpView(); bindCpEvents(); break;
+      case "tp": root.innerHTML = renderTpView(); bindTpEvents(); break;
+      case "bab5": root.innerHTML = renderBab5View(); bindBab5Events(); break;
+      case "bab6": root.innerHTML = renderBab6View(); bindBab6Events(); break;
+      case "kuis": root.innerHTML = renderQuizView(); bindQuizEvents(); break;
+      case "diskusi": root.innerHTML = renderDiscussionView(); bindDiscussionEvents(); break;
+      case "games": root.innerHTML = renderGamesView(); bindGamesEvents(); break;
+      case "profil": root.innerHTML = renderProfileView(); bindProfileEvents(); break;
+      default: root.innerHTML = renderCoverView(); break;
     }
     bindHudControls();
     syncActiveNav(state.route);
@@ -620,18 +538,13 @@
       bgmBtn.addEventListener("click", () => {
         state.bgmEnabled = !state.bgmEnabled;
         safeSetStorage(STORAGE_KEYS.bgm, state.bgmEnabled);
-        if (state.bgmEnabled) {
-          startBgm();
-        } else {
-          stopBgm();
-        }
+        if (state.bgmEnabled) startBgm();
+        else stopBgm();
         renderCurrentView();
       });
     }
     const readBtn = document.getElementById("read-toggle");
-    if (readBtn) {
-      readBtn.addEventListener("click", toggleNarration);
-    }
+    if (readBtn) readBtn.addEventListener("click", toggleNarration);
     const menuToggle = document.getElementById("menu-toggle");
     if (menuToggle) {
       menuToggle.addEventListener("click", () => {
@@ -641,308 +554,248 @@
     }
   }
 
+  // 0. COVER
   function renderCoverView() {
-    const summary = getProgressSummary();
+    const s = getProgressSummary();
     return `
-      <header class="hud-bar">
-        <div class="hud-group">
-          ${renderSoundButtonHtml()}
-          ${renderBgmButtonHtml()}
-          ${renderReadButtonHtml()}
-          ${renderMenuDrawerBtnHtml()}
-        </div>
-        <div class="cover-profil-card">
-          <div class="cover-profil-avatar" aria-hidden="true">K1</div>
-          <div class="cover-profil-meta">
-            <span class="cover-profil-title">Profil Kita (PGMI 7A)</span>
-            <a href="#profil" class="cover-profil-btn" data-nav="profil">BUKA PROFIL</a>
-          </div>
-        </div>
-      </header>
-      ${renderAudioNoticeHtml()}
+      ${renderHud(false)}
+      ${renderHeaderSign("BOLANG PETUALANG", "Jelajahi Indonesia, Tingkatkan Pengetahuanmu!", "IPAS Kelas III SD/MI | Semester 2")}
 
-      <div class="wood-sign-wrap">
-        <div class="wood-sign">
-          <h1>PETUALANGAN BOLANG</h1>
-          <p class="wood-sign-sub">Media Pembelajaran Interaktif Kelompok 1 PGMI 7A</p>
-        </div>
-        <span class="green-ribbon">IPAS KELAS III SD/MI</span>
-      </div>
+      <section class="cover-trio" aria-label="Halaman pembuka Bolang Petualang">
+        <figure class="mascot-card">
+          <img src="assets/bolang-boy.jpg" alt="Karakter Bolang laki-laki siap berpetualang dengan kompas">
+        </figure>
 
-      <section class="cover-stage" aria-label="Halaman pembuka Petualangan Bolang">
-        <div class="cover-bolang-card">
-          <img src="assets/bolang-guide.jpg" alt="Karakter Bolang membawa kompas dan peta gulung untuk memandu belajar IPAS Kelas III">
-        </div>
-
-        <div class="cover-right-panel">
-          <p class="cover-kicker">Siap Berpetualang Bersama Bolang?</p>
-          <h2>Menjelajahi Lingkungan Sekitar dan Masyarakat Daerah</h2>
-          <p class="cover-lead">Masuk ke Menu Utama untuk membuka 8 pos lengkap: CP, TP tiap bab, Materi Bab 5 (Denah dan Kenampakan Alam), Materi Bab 6 (Pemerintahan Daerah), Kuis Digital, Ruang Diskusi, 4 Games Edukasi, serta Profil Kelompok.</p>
-          <div class="cover-actions">
+        <div class="wood-board">
+          <div class="parchment-inner cover-map-center">
+            <img src="assets/peta-indonesia.jpg" class="cover-map-img" alt="Gulungan peta kepulauan Indonesia dengan penanda lokasi petualangan">
             <a href="#menu" class="btn btn-start" data-nav="menu">MULAI PETUALANGAN</a>
-          </div>
-          <div class="progress-strip" aria-label="Kemajuan belajar kamu">
-            <div class="progress-strip-head">
-              <span>Progres Petualanganmu</span>
-              <span>${summary.done} dari ${summary.total} misi selesai (${summary.pct}%)</span>
-            </div>
-            <div class="progress-track" role="progressbar" aria-valuenow="${summary.pct}" aria-valuemin="0" aria-valuemax="100">
-              <div class="progress-fill" style="width: ${summary.pct}%"></div>
+            <div class="progress-pill" aria-label="Kemajuan petualanganmu">
+              <div class="progress-pill-head">
+                <span>Misi Selesai</span>
+                <span>${s.done} dari ${s.total} (${s.pct}%)</span>
+              </div>
+              <div class="progress-track" role="progressbar" aria-valuenow="${s.pct}" aria-valuemin="0" aria-valuemax="100">
+                <div class="progress-fill" style="width: ${s.pct}%"></div>
+              </div>
             </div>
           </div>
         </div>
+
+        <figure class="mascot-card">
+          <img src="assets/bolang-girl.jpg" alt="Karakter sahabat Bolang perempuan membawa peta gulung">
+        </figure>
       </section>
     `;
   }
 
-  function getMenuTileSvg(id) {
-    switch (id) {
-      case "cp":
-        return `<svg viewBox="0 0 64 64" width="52" height="52" fill="none" aria-hidden="true"><rect x="10" y="10" width="44" height="44" rx="8" fill="#FFFDF7" stroke="#2D6A3E" stroke-width="3"/><line x1="18" y1="22" x2="46" y2="22" stroke="#B83B1A" stroke-width="3" stroke-linecap="round"/><line x1="18" y1="32" x2="42" y2="32" stroke="#2D6A3E" stroke-width="3" stroke-linecap="round"/><line x1="18" y1="42" x2="36" y2="42" stroke="#2D6A3E" stroke-width="3" stroke-linecap="round"/></svg>`;
-      case "tp":
-        return `<svg viewBox="0 0 64 64" width="52" height="52" fill="none" aria-hidden="true"><circle cx="32" cy="32" r="21" fill="#FFFDF7" stroke="#B83B1A" stroke-width="3"/><circle cx="32" cy="32" r="12" fill="#FCECE6" stroke="#B83B1A" stroke-width="2.5"/><circle cx="32" cy="32" r="4.5" fill="#2D6A3E"/><path d="M46 18L34 30" stroke="#1E2421" stroke-width="3" stroke-linecap="round"/></svg>`;
-      case "bab5":
-        return `<svg viewBox="0 0 64 64" width="52" height="52" fill="none" aria-hidden="true"><polygon points="8,16 24,10 40,16 56,10 56,48 40,54 24,48 8,54" fill="#E6F4E9" stroke="#2D6A3E" stroke-width="3" stroke-linejoin="round"/><line x1="24" y1="10" x2="24" y2="48" stroke="#2D6A3E" stroke-width="2.5"/><line x1="40" y1="16" x2="40" y2="54" stroke="#2D6A3E" stroke-width="2.5"/><circle cx="32" cy="31" r="7" fill="#FFA800" stroke="#7A4420" stroke-width="2.5"/></svg>`;
-      case "bab6":
-        return `<svg viewBox="0 0 64 64" width="52" height="52" fill="none" aria-hidden="true"><path d="M10 52H54" stroke="#7A4420" stroke-width="3" stroke-linecap="round"/><path d="M14 52V28L32 14L50 28V52" fill="#FFFDF7" stroke="#B83B1A" stroke-width="3" stroke-linejoin="round"/><rect x="26" y="36" width="12" height="16" fill="#FFA800" stroke="#7A4420" stroke-width="2.5"/><path d="M8 28L32 10L56 28" stroke="#7A4420" stroke-width="3" stroke-linecap="round"/></svg>`;
-      case "kuis":
-        return `<svg viewBox="0 0 64 64" width="52" height="52" fill="none" aria-hidden="true"><rect x="14" y="12" width="36" height="42" rx="6" fill="#FFFDF7" stroke="#7A4420" stroke-width="3"/><rect x="24" y="8" width="16" height="8" rx="3" fill="#FFA800" stroke="#7A4420" stroke-width="2.5"/><path d="M22 29L28 35L42 22" stroke="#2D6A3E" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><line x1="22" y1="44" x2="42" y2="44" stroke="#B83B1A" stroke-width="3" stroke-linecap="round"/></svg>`;
-      case "diskusi":
-        return `<svg viewBox="0 0 64 64" width="52" height="52" fill="none" aria-hidden="true"><path d="M10 16C10 12.7 12.7 10 16 10H40C43.3 10 46 12.7 46 16V32C46 35.3 43.3 38 40 38H22L12 45V38" fill="#FFFDF7" stroke="#1E5CA8" stroke-width="3" stroke-linejoin="round"/><path d="M30 28H48C51.3 28 54 30.7 54 34V46L46 42H30C26.7 42 24 39.3 24 36V34C24 30.7 26.7 28 30 28Z" fill="#DCF2FC" stroke="#1E5CA8" stroke-width="2.5"/></svg>`;
-      case "games":
-        return `<svg viewBox="0 0 64 64" width="52" height="52" fill="none" aria-hidden="true"><rect x="10" y="20" width="44" height="26" rx="13" fill="#1E5CA8" stroke="#154580" stroke-width="3"/><line x1="22" y1="27" x2="22" y2="39" stroke="#FFFDF7" stroke-width="3.2" stroke-linecap="round"/><line x1="16" y1="33" x2="28" y2="33" stroke="#FFFDF7" stroke-width="3.2" stroke-linecap="round"/><circle cx="41" cy="30" r="3" fill="#FFA800"/><circle cx="46" cy="36" r="3" fill="#86CA4B"/></svg>`;
-      default:
-        return `<svg viewBox="0 0 64 64" width="52" height="52" fill="none" aria-hidden="true"><circle cx="32" cy="23" r="10" fill="#FFA800" stroke="#7A4420" stroke-width="3"/><path d="M14 52C14 42 22 36 32 36C42 36 50 42 50 52" fill="#FFFDF7" stroke="#2D6A3E" stroke-width="3" stroke-linecap="round"/></svg>`;
-    }
-  }
-
+  // 1. MENU UTAMA (PETA PETUALANGAN)
   function renderMenuView() {
-    const summary = getProgressSummary();
-    const cards = [
-      { id: "cp", label: "CP", sub: "Capaian Pembelajaran IPAS Fase B" },
-      { id: "tp", label: "TP Tiap Bab", sub: "Tujuan & Indikator Bab 5 dan 6" },
-      { id: "bab5", label: "Materi Bab 5", sub: "Denah, Arah & Kenampakan Alam" },
-      { id: "bab6", label: "Materi Bab 6", sub: "Wilayah & Pemimpin Daerah" },
-      { id: "kuis", label: "Kuis Digital", sub: "Evaluasi PG & Soal Uraian" },
-      { id: "diskusi", label: "Ruang Diskusi", sub: "Papan Pendapat Teman Sekelas" },
-      { id: "games", label: "Games Edukasi", sub: "4 Misi Permainan Interaktif" },
-      { id: "profil", label: "Profil Kita", sub: "Kelompok 1 Kelas PGMI 7A" }
+    const tiles = [
+      { id: "cp", title: "Capaian Pembelajaran", badge: "Pos 1", art: "target" },
+      { id: "tp", title: "TP Tiap Bab", badge: "Pos 2", art: "book" },
+      { id: "bab5", title: "Bab 5: Lingkungan Sekitarku", badge: "Pos 3", art: "map" },
+      { id: "bab6", title: "Bab 6: Bagian dari Masyarakat", badge: "Pos 4", art: "civic" },
+      { id: "kuis", title: "Kuis Evaluasi", badge: "Pos 5", art: "quiz" },
+      { id: "diskusi", title: "Ruang Diskusi", badge: "Pos 6", art: "chat" },
+      { id: "games", title: "Games Seru", badge: "Pos 7", art: "game" },
+      { id: "profil", title: "Profil Kita", badge: "Pos 8", art: "group" }
     ];
 
     return `
-      ${renderBuntingSvg()}
-      <header class="hud-bar">
-        <div class="hud-group">
-          ${renderHomeIconBtnHtml()}
-          ${renderSoundButtonHtml()}
-          ${renderBgmButtonHtml()}
-          ${renderReadButtonHtml()}
-        </div>
-        <span class="tag tag-leaf" style="font-size:0.86rem; padding: 6px 14px;">Progres: ${summary.done}/${summary.total} misi selesai</span>
-      </header>
-      ${renderAudioNoticeHtml()}
+      ${renderHud(true, "cover", "COVER")}
+      ${renderHeaderSign("PETA PETUALANGAN BOLANG", "Pilih pos yang ingin kamu jelajahi!")}
 
-      <div class="wood-sign-wrap">
-        <div class="wood-sign">
-          <h1>MENU UTAMA</h1>
-          <p class="wood-sign-sub">Pilih salah satu dari 8 pos Petualangan Bolang di bawah ini</p>
-        </div>
+      <div class="buddy-strip">
+        <img src="assets/bolang-boy.jpg" alt="Bolang">
+        <p><strong>Halo teman!</strong> Pilih salah satu papan pos di bawah. Kamu juga bisa tekan tombol <strong>Bacakan</strong> di atas agar Bolang membacakan materinya.</p>
       </div>
 
-      <section class="menu-glass-panel" aria-label="Menu utama 8 fitur pembelajaran">
-        <div class="menu-grid">
-          ${cards
-            .map(
-              (card) => `
-                <a href="#${card.id}" class="menu-tile" data-nav="${card.id}">
-                  <div class="menu-tile-card">
-                    <span class="menu-tile-icon">${getMenuTileSvg(card.id)}</span>
-                    <p class="menu-tile-sub">${escapeHtml(card.sub)}</p>
-                  </div>
-                  <span class="menu-tile-pill">${escapeHtml(card.label)}</span>
-                </a>
-              `
-            )
-            .join("")}
-        </div>
+      <section class="menu-stage-grid" aria-label="Menu utama 8 pos belajar">
+        ${tiles
+          .map(
+            (t) => `
+              <a href="#${t.id}" class="wood-menu-tile" data-nav="${t.id}">
+                <div class="wood-menu-face">
+                  <span class="wood-menu-badge">${t.badge}</span>
+                  ${cartoonArt(t.art, 64)}
+                  <span class="wood-menu-title">${escapeHtml(t.title)}</span>
+                </div>
+              </a>
+            `
+          )
+          .join("")}
       </section>
     `;
   }
 
+  // 2. CP (Visual Ringkas untuk Kelas 3 + Opsional Lengkap untuk Guru)
   function renderCpView() {
-    const items = DATA.cp.pemahaman.filter((item) => {
-      if (state.cpFilter === "focus") return item.focus !== null;
-      return true;
-    });
     return `
-      ${renderBuntingSvg()}
-      ${renderSubpageHud("menu", "KEMBALI")}
+      ${renderHud(true, "menu", "MENU")}
+      ${renderHeaderSign("CAPAIAN PEMBELAJARAN", "", "Kelas III SD/MI | IPAS Fase B")}
 
-      <div class="ribbon-banner-wrap">
-        <div class="ribbon-banner">
-          <h1>CAPAIAN PEMBELAJARAN (CP)</h1>
-          <p>IPAS Fase B (Umumnya Kelas III dan IV SD/MI)</p>
-        </div>
-      </div>
-
-      <div class="cp-source-note">${escapeHtml(DATA.cp.referensi)}</div>
-
-      <div class="cp-layout">
-        <section class="paper-card" aria-labelledby="cp-pemahaman-title">
-          <h2 id="cp-pemahaman-title">Elemen 1: Pemahaman IPAS</h2>
-          <p>${escapeHtml(DATA.cp.ringkasan)}</p>
-          <div class="tab-bar" role="group" aria-label="Filter butir capaian pembelajaran">
-            <button type="button" class="tab-btn ${state.cpFilter === "all" ? "is-active" : ""}" data-cp-filter="all">Semua Butir CP (${DATA.cp.pemahaman.length})</button>
-            <button type="button" class="tab-btn ${state.cpFilter === "focus" ? "is-active" : ""}" data-cp-filter="focus">Fokus Bab 5 &amp; Bab 6 (4)</button>
+      <div class="wood-board">
+        <div class="parchment-inner">
+          <div class="buddy-strip">
+            <img src="assets/bolang-girl.jpg" alt="Sahabat Bolang">
+            <p><strong>Target Belajar Kita:</strong> Mengenal lingkungan sekitar lewat denah &amp; bentang alam, serta mengenal pemimpin di masyarakat!</p>
           </div>
-          <ul class="cp-list">
-            ${items
-              .map((item) => {
-                const cls = item.focus === "bab5" ? "is-focus" : item.focus === "bab6" ? "is-focus-bab6" : "";
-                const badge =
-                  item.focus === "bab5"
-                    ? `<span class="tag tag-leaf">Terkait Bab 5: Lingkungan Sekitarku</span>`
-                    : item.focus === "bab6"
-                    ? `<span class="tag tag-brick">Terkait Bab 6: Bagian dari Masyarakat</span>`
-                    : "";
-                return `
-                  <li class="cp-item ${cls}">
-                    ${badge}
-                    <p class="cp-item-text">${escapeHtml(item.text)}</p>
-                  </li>
-                `;
-              })
-              .join("")}
-          </ul>
-        </section>
 
-        <section class="paper-card" aria-labelledby="cp-proses-title">
-          <h2 id="cp-proses-title">Elemen 2: Keterampilan Proses</h2>
-          <p>Enam langkah inkuiri ilmiah yang dilatih ketika peserta didik mengamati denah, lingkungan, dan masyarakat.</p>
-          <ol class="process-steps">
+          <div class="tp-visual-grid tp-visual-grid--2" style="margin-bottom: 16px;">
+            <div class="visual-card">
+              <span class="tp-num-pill">Fokus Bab 5</span>
+              ${cartoonArt("map", 68)}
+              <h3>Denah, Peta &amp; Bentang Alam</h3>
+              <p>Mengenal letak kota/kabupaten lewat peta serta ragam bentang alam sekitar.</p>
+            </div>
+            <div class="visual-card">
+              <span class="tp-num-pill">Fokus Bab 6</span>
+              ${cartoonArt("civic", 68)}
+              <h3>Masyarakat &amp; Pemimpin</h3>
+              <p>Memahami peran, tugas, tanggung jawab, dan interaksi di lingkungan tempat tinggal.</p>
+            </div>
+          </div>
+
+          <h2 style="text-align:center; margin-top: 8px;">6 Langkah Keterampilan Mengamati</h2>
+          <div class="process-icon-strip">
             ${DATA.cp.keterampilan
               .map(
-                (step, idx) => `
-                  <li class="process-step">
-                    <span class="step-badge" aria-hidden="true">${idx + 1}</span>
-                    <div>
-                      <h4>${escapeHtml(step.title)}</h4>
-                      <p>${escapeHtml(step.desc)}</p>
-                    </div>
-                  </li>
+                (step, i) => `
+                  <div class="process-chip">
+                    <span class="process-num">${i + 1}</span>
+                    <strong>${escapeHtml(step.title)}</strong>
+                  </div>
                 `
               )
               .join("")}
-          </ol>
-          <div style="margin-top: 18px;">
-            <a href="#tp" class="btn btn-brick" data-nav="tp">Lanjut ke TP Tiap Bab</a>
           </div>
-        </section>
+
+          <div class="slide-footer-nav">
+            <button type="button" class="btn btn-parchment btn-small" id="cp-toggle-full" aria-expanded="${state.cpShowFull}">
+              ${state.cpShowFull ? "Sembunyikan Daftar Lengkap (Guru)" : "Lihat Daftar CP Lengkap (Guru)"}
+            </button>
+            <a href="#tp" class="btn btn-green" data-nav="tp">Lanjut ke TP Tiap Bab</a>
+          </div>
+
+          ${
+            state.cpShowFull
+              ? `
+                <div class="info-box" style="margin-top: 14px;">
+                  <h4>Acuan Resmi BSKAP No. 032/H/KR/2024</h4>
+                  <p style="font-size:0.88rem;">${escapeHtml(DATA.cp.ringkasan)}</p>
+                  <ul style="margin:6px 0 0; padding-left:20px; font-size:0.88rem;">
+                    ${DATA.cp.pemahaman.map((p) => `<li style="margin-bottom:4px;">${escapeHtml(p.text)}</li>`).join("")}
+                  </ul>
+                </div>
+              `
+              : ""
+          }
+        </div>
       </div>
     `;
   }
 
   function bindCpEvents() {
-    document.querySelectorAll("[data-cp-filter]").forEach((btn) => {
+    const btn = document.getElementById("cp-toggle-full");
+    if (btn) {
       btn.addEventListener("click", () => {
-        state.cpFilter = btn.getAttribute("data-cp-filter");
+        playTone("step");
+        state.cpShowFull = !state.cpShowFull;
         renderCurrentView();
       });
-    });
+    }
   }
 
+  // 3. TP TIAP BAB (Kartu Visual Pendek + Poster Referensi + Detail Guru Opsional)
   function renderTpView() {
-    const activeBab = state.tpTab === "bab6" ? DATA.tp.bab6 : DATA.tp.bab5;
+    const bab5Cards = [
+      { no: "TP 1", art: "compass", text: "Menyebutkan empat arah mata angin (Utara, Selatan, Timur, Barat)." },
+      { no: "TP 2", art: "house", text: "Menunjukkan posisi benda atau ruangan pada denah." },
+      { no: "TP 3", art: "book", text: "Menjelaskan fungsi denah dan peta dengan bahasamu sendiri." },
+      { no: "TP 4", art: "map", text: "Mengenali simbol dan informasi sederhana pada peta." },
+      { no: "TP 5", art: "school", text: "Membuat denah sederhana rumah atau ruang kelas." }
+    ];
+    const bab6Cards = [
+      { no: "TP 1", art: "village", text: "Mengurutkan tingkatan wilayah dari desa/kelurahan hingga kabupaten/kota." },
+      { no: "TP 2", art: "leader", text: "Menjelaskan peran Kepala Desa/Lurah, Camat, dan Bupati/Wali Kota." },
+      { no: "TP 3", art: "civic", text: "Menghubungkan kantor desa, puskesmas, jalan, dan sekolah dengan kebutuhan warga." },
+      { no: "TP 4", art: "game", text: "Menentukan pemimpin atau kantor yang tepat untuk membantu warga." }
+    ];
+    const activeCards = state.tpTab === "bab5" ? bab5Cards : bab6Cards;
+    const activeData = state.tpTab === "bab5" ? DATA.tp.bab5 : DATA.tp.bab6;
+
     return `
-      ${renderBuntingSvg()}
-      ${renderSubpageHud("menu", "KEMBALI")}
+      ${renderHud(true, "menu", "MENU")}
+      ${renderHeaderSign("TUJUAN PEMBELAJARAN", state.tpTab === "bab5" ? "Bab 5: Denah dan Peta" : "Bab 6: Pemerintahan Daerah")}
 
-      <div class="ribbon-banner-wrap">
-        <div class="ribbon-banner">
-          <h1>TUJUAN PEMBELAJARAN (TP) TIAP BAB</h1>
-          <p>Pola ABCD dan Level Kognitif C1 sampai C3 untuk Kelas III SD/MI</p>
-        </div>
+      <div class="slide-dots" role="tablist" aria-label="Pilih bab tujuan pembelajaran">
+        <button type="button" role="tab" aria-selected="${state.tpTab === "bab5"}" class="slide-dot-btn ${state.tpTab === "bab5" ? "is-active" : ""}" data-tp-tab="bab5">Bab 5: Denah &amp; Peta (5 TP)</button>
+        <button type="button" role="tab" aria-selected="${state.tpTab === "bab6"}" class="slide-dot-btn ${state.tpTab === "bab6" ? "is-active" : ""}" data-tp-tab="bab6">Bab 6: Pemerintahan Daerah (4 TP)</button>
       </div>
 
-      <div class="folder-grid folder-grid--2" role="tablist" aria-label="Pilih bab tujuan pembelajaran">
-        <button type="button" role="tab" aria-selected="${state.tpTab === "bab5"}" class="folder-btn ${state.tpTab === "bab5" ? "is-active" : ""}" data-tab-label="Bab 5" data-tp-tab="bab5">
-          Aku dan Lingkungan Sekitarku (Denah &amp; Peta)
-        </button>
-        <button type="button" role="tab" aria-selected="${state.tpTab === "bab6"}" class="folder-btn ${state.tpTab === "bab6" ? "is-active" : ""}" data-tab-label="Bab 6" data-tp-tab="bab6">
-          Aku Bagian dari Masyarakat (Pemerintahan Daerah)
-        </button>
+      <div class="wood-board">
+        <div class="parchment-inner">
+          <div class="tp-visual-grid ${state.tpTab === "bab6" ? "tp-visual-grid--2" : ""}">
+            ${activeCards
+              .map(
+                (c) => `
+                  <article class="visual-card">
+                    <span class="tp-num-pill">${c.no}</span>
+                    ${cartoonArt(c.art, 64)}
+                    <p style="font-weight: 600; color: var(--ink-primary);">${escapeHtml(c.text)}</p>
+                  </article>
+                `
+              )
+              .join("")}
+          </div>
+
+          <div class="slide-footer-nav">
+            <div class="hud-group">
+              <button type="button" class="btn btn-parchment btn-small" id="tp-toggle-poster" aria-expanded="${state.tpShowPoster}">
+                ${state.tpShowPoster ? "Tutup Poster TP" : "Lihat Poster Ilustrasi TP"}
+              </button>
+              <button type="button" class="btn btn-parchment btn-small" id="tp-toggle-detail" aria-expanded="${state.tpShowDetail}">
+                ${state.tpShowDetail ? "Tutup Tabel Guru" : "Tabel ABCD & Indikator (Guru)"}
+              </button>
+            </div>
+            <a href="#${state.tpTab}" class="btn btn-green" data-nav="${state.tpTab}">Buka Materi ${state.tpTab === "bab5" ? "Bab 5" : "Bab 6"}</a>
+          </div>
+
+          ${
+            state.tpShowPoster
+              ? `
+                <div class="poster-preview-box">
+                  <img src="assets/${state.tpTab === "bab5" ? "poster-tp-bab5-ringkas.jpg" : "poster-tp-bab6.jpg"}" alt="Poster ilustrasi Tujuan Pembelajaran ${state.tpTab === "bab5" ? "Bab 5" : "Bab 6"}">
+                </div>
+              `
+              : ""
+          }
+
+          ${
+            state.tpShowDetail
+              ? `
+                <div class="table-scroll">
+                  <table class="data-table">
+                    <thead><tr><th>Kode</th><th>Rumusan ABCD</th><th>Level</th></tr></thead>
+                    <tbody>
+                      ${activeData.tpKhusus.map((r) => `<tr><td><strong>${escapeHtml(r.no)}</strong></td><td>${escapeHtml(r.rumusan)}</td><td>${escapeHtml(r.level)}</td></tr>`).join("")}
+                    </tbody>
+                  </table>
+                </div>
+                <div class="table-scroll">
+                  <table class="data-table">
+                    <thead><tr><th>Tujuan</th><th>Indikator</th><th>Penilaian</th></tr></thead>
+                    <tbody>
+                      ${activeData.indikator.map((r) => `<tr><td><strong>${escapeHtml(r.kode)}</strong></td><td>${escapeHtml(r.indikator)}</td><td>${escapeHtml(r.penilaian)}</td></tr>`).join("")}
+                    </tbody>
+                  </table>
+                </div>
+              `
+              : ""
+          }
+        </div>
       </div>
-
-      <section class="paper-card" aria-label="${escapeHtml(activeBab.judul)}">
-        <div class="tp-overview-grid">
-          <div class="info-box">
-            <h4>Tujuan Pembelajaran Umum</h4>
-            <ul class="bullet-clean">
-              ${DATA.tp.umum.map((u) => `<li>${escapeHtml(u)}</li>`).join("")}
-            </ul>
-          </div>
-          <div class="info-box info-box--brick">
-            <h4>Tujuan Pembelajaran Buku Siswa (${state.tpTab === "bab5" ? "Bab 5" : "Bab 6"})</h4>
-            <ol class="bullet-clean">
-              ${activeBab.tpBuku.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}
-            </ol>
-          </div>
-        </div>
-
-        <h2 style="margin-bottom: 10px;">Tujuan Pembelajaran Khusus (Pola ABCD)</h2>
-        <div class="table-scroll">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th scope="col" style="width: 74px;">Kode</th>
-                <th scope="col">Rumusan Tujuan Pembelajaran</th>
-                <th scope="col" style="width: 155px;">Level Kognitif</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${activeBab.tpKhusus
-                .map(
-                  (row) => `
-                    <tr>
-                      <td><strong>${escapeHtml(row.no)}</strong></td>
-                      <td>${escapeHtml(row.rumusan)}</td>
-                      <td><span class="tag ${state.tpTab === "bab5" ? "tag-leaf" : "tag-brick"}">${escapeHtml(row.level)}</span></td>
-                    </tr>
-                  `
-                )
-                .join("")}
-            </tbody>
-          </table>
-        </div>
-
-        <h2 style="margin-bottom: 10px;">Indikator Ketercapaian Tujuan dan Penilaian</h2>
-        <div class="table-scroll" style="margin-bottom: 16px;">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th scope="col" style="width: 110px;">Tujuan</th>
-                <th scope="col">Indikator Ketercapaian</th>
-                <th scope="col" style="width: 220px;">Bentuk Penilaian</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${activeBab.indikator
-                .map(
-                  (row) => `
-                    <tr>
-                      <td><strong>${escapeHtml(row.kode)}</strong></td>
-                      <td>${escapeHtml(row.indikator)}</td>
-                      <td>${escapeHtml(row.penilaian)}</td>
-                    </tr>
-                  `
-                )
-                .join("")}
-            </tbody>
-          </table>
-        </div>
-
-        <a href="#${state.tpTab}" class="btn btn-brick" data-nav="${state.tpTab}">Buka Materi ${state.tpTab === "bab5" ? "Bab 5" : "Bab 6"}</a>
-      </section>
     `;
   }
 
@@ -955,348 +808,218 @@
         renderCurrentView();
       });
     });
+    const pBtn = document.getElementById("tp-toggle-poster");
+    if (pBtn) pBtn.addEventListener("click", () => { playTone("step"); state.tpShowPoster = !state.tpShowPoster; renderCurrentView(); });
+    const dBtn = document.getElementById("tp-toggle-detail");
+    if (dBtn) dBtn.addEventListener("click", () => { playTone("step"); state.tpShowDetail = !state.tpShowDetail; renderCurrentView(); });
   }
 
+  // 4. MATERI BAB 5 (5 Kartu Visual Interaktif, Ringkas & Ramah Anak!)
   function renderBab5View() {
-    const topics = [
-      { id: "a", tab: "Topik A", label: "Denah Rumahku" },
-      { id: "b", tab: "Topik B", label: "Denah Lingkungan & Arah" },
-      { id: "c", tab: "Topik C", label: "Kenampakan Alam & Buatan" },
-      { id: "d", tab: "Topik D", label: "Contoh, Aktivitas & Latihan" }
-    ];
+    const slides = ["1. Denah Rumah", "2. Arah & Kompas", "3. Kenampakan Alam", "4. Buatan & Simbol", "5. Tebak Cepat"];
+    let content = "";
 
-    let topicHtml = "";
-    if (state.bab5Topic === "a") {
-      const selectedRoom = DATA.bab5.rooms.find((r) => r.id === state.bab5Room) || DATA.bab5.rooms[0];
-      topicHtml = `
-        <article class="paper-card">
-          <h2>Topik A: Denah Rumahku</h2>
-          <p><span class="hl-brick">Denah adalah gambar yang menunjukkan letak suatu tempat atau susunan suatu bangunan</span> dalam ukuran jauh lebih kecil daripada keadaan sebenarnya agar tempat atau ruangan mudah dilihat dan dipahami.</p>
-          <div class="tp-overview-grid" style="margin-top: 14px; margin-bottom: 14px;">
+    if (state.bab5Slide === 0) {
+      const room = DATA.bab5.rooms.find((r) => r.id === state.bab5Room) || DATA.bab5.rooms[0];
+      content = `
+        <div class="buddy-strip">
+          <img src="assets/bolang-boy.jpg" alt="Bolang">
+          <p><strong>Denah</strong> adalah gambar letak tempat dalam ukuran kecil. Coba klik ruangan pada denah di bawah!</p>
+        </div>
+
+        <div class="pic-grid" style="margin-bottom: 14px;">
+          <div class="pic-card">${cartoonArt("book", 48)}<h4>1. Judul Denah</h4><p>Nama tempat yang digambar.</p></div>
+          <div class="pic-card">${cartoonArt("house", 48)}<h4>2. Nama Ruangan</h4><p>Keterangan letak ruang &amp; benda.</p></div>
+          <div class="pic-card">${cartoonArt("compass", 48)}<h4>3. Arah Mata Angin</h4><p>Tanda Utara, Selatan, Barat, Timur.</p></div>
+        </div>
+
+        <div class="lab-grid">
+          <svg viewBox="0 0 420 300" class="floorplan-svg" role="img" aria-label="Denah rumah interaktif dengan 8 ruangan">
+            <text x="16" y="24" font-family="Fredoka, sans-serif" font-size="14" font-weight="700" fill="#2B1A0E">DENAH RUMAH KELUARGA</text>
+            <g transform="translate(382, 26)">
+              <circle cx="0" cy="0" r="16" fill="#FFD54F" stroke="#4A2107" stroke-width="2"/>
+              <polygon points="0,-11 4,2 0,-1 -4,2" fill="#B83B1A"/>
+              <text x="0" y="13" text-anchor="middle" font-family="Poppins, sans-serif" font-size="9" font-weight="700" fill="#2B1A0E">U</text>
+            </g>
+            <rect x="20" y="42" width="120" height="82" rx="8" fill="#DCFCE7" stroke="#1F7A2E" stroke-width="2" class="room-shape ${state.bab5Room === "kamar2" ? "is-selected" : ""}" data-room="kamar2"/>
+            <text x="80" y="88" text-anchor="middle" font-family="Poppins, sans-serif" font-size="11" font-weight="700" fill="#2B1A0E" pointer-events="none">Kamar Anak</text>
+
+            <rect x="146" y="42" width="150" height="82" rx="8" fill="#FCECE6" stroke="#B83B1A" stroke-width="2" class="room-shape ${state.bab5Room === "dapur" ? "is-selected" : ""}" data-room="dapur"/>
+            <text x="221" y="88" text-anchor="middle" font-family="Poppins, sans-serif" font-size="11" font-weight="700" fill="#2B1A0E" pointer-events="none">Dapur &amp; Makan</text>
+
+            <rect x="302" y="42" width="98" height="82" rx="8" fill="#DCF2FC" stroke="#1A5FB4" stroke-width="2" class="room-shape ${state.bab5Room === "mandi" ? "is-selected" : ""}" data-room="mandi"/>
+            <text x="351" y="88" text-anchor="middle" font-family="Poppins, sans-serif" font-size="11" font-weight="700" fill="#2B1A0E" pointer-events="none">K. Mandi</text>
+
+            <rect x="20" y="130" width="120" height="92" rx="8" fill="#DCFCE7" stroke="#1F7A2E" stroke-width="2" class="room-shape ${state.bab5Room === "kamar1" ? "is-selected" : ""}" data-room="kamar1"/>
+            <text x="80" y="180" text-anchor="middle" font-family="Poppins, sans-serif" font-size="11" font-weight="700" fill="#2B1A0E" pointer-events="none">Kamar Utama</text>
+
+            <rect x="146" y="130" width="150" height="46" rx="8" fill="#FFF5D6" stroke="#8A5A2B" stroke-width="2" class="room-shape ${state.bab5Room === "keluarga" ? "is-selected" : ""}" data-room="keluarga"/>
+            <text x="221" y="158" text-anchor="middle" font-family="Poppins, sans-serif" font-size="11" font-weight="700" fill="#2B1A0E" pointer-events="none">Ruang Keluarga</text>
+
+            <rect x="146" y="182" width="150" height="46" rx="8" fill="#FFFFFF" stroke="#8A5A2B" stroke-width="2" class="room-shape ${state.bab5Room === "tamu" ? "is-selected" : ""}" data-room="tamu"/>
+            <text x="221" y="210" text-anchor="middle" font-family="Poppins, sans-serif" font-size="11" font-weight="700" fill="#2B1A0E" pointer-events="none">Ruang Tamu</text>
+
+            <rect x="302" y="130" width="98" height="148" rx="8" fill="#F3E5C2" stroke="#8A5A2B" stroke-width="2" class="room-shape ${state.bab5Room === "garasi" ? "is-selected" : ""}" data-room="garasi"/>
+            <text x="351" y="208" text-anchor="middle" font-family="Poppins, sans-serif" font-size="11" font-weight="700" fill="#2B1A0E" pointer-events="none">Garasi</text>
+
+            <rect x="20" y="234" width="276" height="44" rx="8" fill="#BBF7D0" stroke="#166534" stroke-width="2" class="room-shape ${state.bab5Room === "teras" ? "is-selected" : ""}" data-room="teras"/>
+            <text x="158" y="261" text-anchor="middle" font-family="Poppins, sans-serif" font-size="11" font-weight="700" fill="#166534" pointer-events="none">Teras &amp; Halaman</text>
+          </svg>
+
+          <div>
+            <div class="room-buttons" role="group" aria-label="Pilih ruangan">
+              ${DATA.bab5.rooms.map((r) => `<button type="button" class="chip-btn ${state.bab5Room === r.id ? "is-active" : ""}" data-room-btn="${r.id}">${escapeHtml(r.nama)}</button>`).join("")}
+            </div>
             <div class="info-box">
-              <h4>Manfaat Denah</h4>
-              <ul class="bullet-clean">
-                <li>Menunjukkan letak suatu tempat atau ruangan.</li>
-                <li>Membantu menemukan lokasi yang ingin dituju.</li>
-                <li>Menunjukkan susunan ruangan dan benda di dalam bangunan.</li>
-                <li>Membantu menentukan arah perjalanan.</li>
-              </ul>
-            </div>
-            <div class="info-box info-box--brick">
-              <h4>4 Komponen Denah</h4>
-              <ul class="bullet-clean">
-                <li><strong>Judul denah</strong>: nama denah yang dibuat.</li>
-                <li><strong>Nama tempat atau ruangan</strong>: keterangan lokasi.</li>
-                <li><strong>Gambaran lokasi</strong>: susunan atau posisi tempat.</li>
-                <li><strong>Penunjuk arah mata angin</strong>: arah utara, selatan, barat, timur.</li>
-              </ul>
+              <h4>${escapeHtml(room.nama)}</h4>
+              <p><strong>Letak:</strong> ${escapeHtml(room.posisi)}.</p>
+              <p style="margin-bottom:0;"><strong>Fungsi:</strong> ${escapeHtml(room.fungsi)}</p>
             </div>
           </div>
-
-          <h3>7 Langkah Cara Membuat Denah Rumah</h3>
-          <ol class="bullet-clean">
-            <li>Siapkan kertas dan alat tulis.</li>
-            <li>Bayangkan atau amati susunan ruangan di rumah.</li>
-            <li>Gambarkan batas ruangan dengan garis.</li>
-            <li>Tambahkan nama setiap ruangan.</li>
-            <li>Gambarkan benda penting di dalam ruangan (meja, kursi, lemari, tempat tidur, rak).</li>
-            <li>Lengkapi denah dengan judul dan arah mata angin.</li>
-            <li>Periksa kembali agar denah mudah dibaca.</li>
-          </ol>
-        </article>
-
-        <section class="interactive-lab" aria-labelledby="lab-denah-title">
-          <span class="tag tag-leaf" style="margin-bottom: 8px;">Simulasi Interaktif Bab 5</span>
-          <h3 id="lab-denah-title">Coba Klik Ruangan pada Denah Rumah!</h3>
-          <p>Pilih salah satu ruangan pada gambar denah atau tombol di samping untuk melihat posisi, benda di dalamnya, dan fungsinya.</p>
-          <div class="lab-grid">
-            <svg viewBox="0 0 420 300" class="floorplan-svg" role="img" aria-label="Denah rumah interaktif dengan 8 bagian ruangan dan penunjuk arah utara">
-              <text x="16" y="24" font-family="Fredoka, sans-serif" font-size="14" font-weight="700" fill="#1E2421">DENAH RUMAH KELUARGA</text>
-              <g transform="translate(382, 26)">
-                <circle cx="0" cy="0" r="16" fill="#E6F4E9" stroke="#2D6A3E" stroke-width="1.5"/>
-                <polygon points="0,-11 4,2 0,-1 -4,2" fill="#B83B1A"/>
-                <text x="0" y="13" text-anchor="middle" font-family="Poppins, sans-serif" font-size="9" font-weight="700" fill="#2D6A3E">U</text>
-              </g>
-              <rect x="20" y="42" width="120" height="82" rx="6" fill="#E6F4E9" stroke="#2D6A3E" stroke-width="1.5" class="room-shape ${state.bab5Room === "kamar2" ? "is-selected" : ""}" data-room="kamar2"/>
-              <text x="80" y="88" text-anchor="middle" font-family="Poppins, sans-serif" font-size="11" font-weight="600" fill="#1E2421" pointer-events="none">Kamar Anak</text>
-
-              <rect x="146" y="42" width="150" height="82" rx="6" fill="#FCECE6" stroke="#B83B1A" stroke-width="1.5" class="room-shape ${state.bab5Room === "dapur" ? "is-selected" : ""}" data-room="dapur"/>
-              <text x="221" y="88" text-anchor="middle" font-family="Poppins, sans-serif" font-size="11" font-weight="600" fill="#1E2421" pointer-events="none">Dapur &amp; Makan</text>
-
-              <rect x="302" y="42" width="98" height="82" rx="6" fill="#DCF2FC" stroke="#1E5CA8" stroke-width="1.5" class="room-shape ${state.bab5Room === "mandi" ? "is-selected" : ""}" data-room="mandi"/>
-              <text x="351" y="88" text-anchor="middle" font-family="Poppins, sans-serif" font-size="11" font-weight="600" fill="#1E2421" pointer-events="none">K. Mandi</text>
-
-              <rect x="20" y="130" width="120" height="92" rx="6" fill="#E6F4E9" stroke="#2D6A3E" stroke-width="1.5" class="room-shape ${state.bab5Room === "kamar1" ? "is-selected" : ""}" data-room="kamar1"/>
-              <text x="80" y="180" text-anchor="middle" font-family="Poppins, sans-serif" font-size="11" font-weight="600" fill="#1E2421" pointer-events="none">Kamar Utama</text>
-
-              <rect x="146" y="130" width="150" height="46" rx="6" fill="#F8F1E1" stroke="#736857" stroke-width="1.5" class="room-shape ${state.bab5Room === "keluarga" ? "is-selected" : ""}" data-room="keluarga"/>
-              <text x="221" y="158" text-anchor="middle" font-family="Poppins, sans-serif" font-size="11" font-weight="600" fill="#1E2421" pointer-events="none">Ruang Keluarga</text>
-
-              <rect x="146" y="182" width="150" height="46" rx="6" fill="#FFFFFF" stroke="#736857" stroke-width="1.5" class="room-shape ${state.bab5Room === "tamu" ? "is-selected" : ""}" data-room="tamu"/>
-              <text x="221" y="210" text-anchor="middle" font-family="Poppins, sans-serif" font-size="11" font-weight="600" fill="#1E2421" pointer-events="none">Ruang Tamu</text>
-
-              <rect x="302" y="130" width="98" height="148" rx="6" fill="#F8F1E1" stroke="#736857" stroke-width="1.5" class="room-shape ${state.bab5Room === "garasi" ? "is-selected" : ""}" data-room="garasi"/>
-              <text x="351" y="208" text-anchor="middle" font-family="Poppins, sans-serif" font-size="11" font-weight="600" fill="#1E2421" pointer-events="none">Garasi</text>
-
-              <rect x="20" y="234" width="276" height="44" rx="6" fill="#DCFCE7" stroke="#166534" stroke-width="1.5" class="room-shape ${state.bab5Room === "teras" ? "is-selected" : ""}" data-room="teras"/>
-              <text x="158" y="261" text-anchor="middle" font-family="Poppins, sans-serif" font-size="11" font-weight="600" fill="#166534" pointer-events="none">Teras &amp; Halaman Depan</text>
-            </svg>
-
-            <div>
-              <div class="room-buttons" role="group" aria-label="Pilih ruangan pada denah">
-                ${DATA.bab5.rooms
-                  .map(
-                    (room) => `
-                      <button type="button" class="chip-btn ${state.bab5Room === room.id ? "is-active" : ""}" data-room-btn="${room.id}">${escapeHtml(room.nama)}</button>
-                    `
-                  )
-                  .join("")}
-              </div>
-              <div class="info-box">
-                <h4>${escapeHtml(selectedRoom.nama)}</h4>
-                <p><strong>Letak pada denah:</strong> ${escapeHtml(selectedRoom.posisi)}.</p>
-                <p><strong>Contoh benda di dalam:</strong> ${escapeHtml(selectedRoom.isi)}</p>
-                <p style="margin-bottom:0;"><strong>Fungsi:</strong> ${escapeHtml(selectedRoom.fungsi)}</p>
-              </div>
-            </div>
-          </div>
-        </section>
+        </div>
       `;
-    } else if (state.bab5Topic === "b") {
+    } else if (state.bab5Slide === 1) {
       const dir = DATA.bab5.compassDirections.find((d) => d.code === state.bab5Compass) || DATA.bab5.compassDirections[0];
-      topicHtml = `
-        <article class="paper-card">
-          <h2>Topik B: Denah Tempat Tinggalku dan Arah Mata Angin</h2>
-          <p><span class="hl-brick">Denah lingkungan menggambarkan tempat yang lebih luas</span> seperti lingkungan rumah, sekolah, desa, tempat wisata, atau kebun binatang. Jalur yang dilalui dari lokasi awal ke tempat tujuan disebut <span class="hl-brick">rute</span>.</p>
-          <h3>Menentukan Arah dengan Matahari</h3>
-          <ul class="bullet-clean">
-            <li>Matahari terbit dari arah <strong>Timur (T)</strong> dan terbenam di arah <strong>Barat (B)</strong>.</li>
-            <li>Jika berdiri menghadap <strong>Utara (U)</strong>, Timur berada di sebelah kanan, Barat di sebelah kiri, dan <strong>Selatan (S)</strong> di belakang kita.</li>
-            <li>Alat yang membantu menentukan arah mata angin adalah <strong>kompas</strong>.</li>
-          </ul>
-        </article>
+      content = `
+        <div class="buddy-strip">
+          <img src="assets/bolang-girl.jpg" alt="Sahabat Bolang">
+          <p><strong>Arah Mata Angin</strong> membantu kita membaca rute perjalanan. Tekan arah U, T, S, atau B untuk memutar kompas!</p>
+        </div>
 
-        <section class="interactive-lab" aria-labelledby="lab-compass-title">
-          <span class="tag tag-leaf" style="margin-bottom: 8px;">Simulasi Kompas Interaktif</span>
-          <h3 id="lab-compass-title">Coba Putar Arah Menghadapmu!</h3>
-          <p>Pilih arah hadap pada tombol di bawah dan amati posisi kanan, kiri, serta belakangmu.</p>
-          <div class="lab-grid">
-            <div class="compass-stage">
-              <svg viewBox="0 0 200 200" class="compass-dial" role="img" aria-label="Kompas menunjuk arah ${escapeHtml(dir.name)}">
-                <circle cx="100" cy="100" r="90" fill="#FFFDF7" stroke="#2D6A3E" stroke-width="4"/>
-                <circle cx="100" cy="100" r="76" fill="none" stroke="#DDD2BC" stroke-width="1.5" stroke-dasharray="4 4"/>
-                <text x="100" y="34" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="18" font-weight="700" fill="#B83B1A">U</text>
-                <text x="172" y="106" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="18" font-weight="700" fill="#2D6A3E">T</text>
-                <text x="100" y="180" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="18" font-weight="700" fill="#2D6A3E">S</text>
-                <text x="28" y="106" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="18" font-weight="700" fill="#2D6A3E">B</text>
-                <g class="compass-needle-group" style="transform: rotate(${dir.angle}deg);">
-                  <polygon points="100,44 112,100 100,92 88,100" fill="#B83B1A"/>
-                  <polygon points="100,156 112,100 100,108 88,100" fill="#2D6A3E"/>
-                  <circle cx="100" cy="100" r="8" fill="#FFA800" stroke="#1E2421" stroke-width="2"/>
-                </g>
-              </svg>
-              <div class="compass-controls" role="group" aria-label="Pilih arah hadap kompas">
-                ${DATA.bab5.compassDirections
-                  .map(
-                    (c) => `
-                      <button type="button" class="chip-btn ${state.bab5Compass === c.code ? "is-active" : ""}" data-compass="${c.code}">${escapeHtml(c.name)} (${c.code})</button>
-                    `
-                  )
-                  .join("")}
-              </div>
+        <div class="lab-grid">
+          <div class="compass-stage">
+            <svg viewBox="0 0 200 200" class="compass-dial" role="img" aria-label="Kompas menunjuk arah ${escapeHtml(dir.name)}">
+              <circle cx="100" cy="100" r="90" fill="#FFD54F" stroke="#4A2107" stroke-width="5"/>
+              <circle cx="100" cy="100" r="78" fill="#FFFDF5" stroke="#8C4514" stroke-width="2.5"/>
+              <text x="100" y="42" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="20" font-weight="700" fill="#B83B1A">U</text>
+              <text x="166" y="107" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="20" font-weight="700" fill="#1F7A2E">T</text>
+              <text x="100" y="172" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="20" font-weight="700" fill="#1F7A2E">S</text>
+              <text x="34" y="107" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="20" font-weight="700" fill="#1F7A2E">B</text>
+              <g class="compass-needle-group" style="transform: rotate(${dir.angle}deg);">
+                <polygon points="100,46 113,100 100,91 87,100" fill="#D94E2A" stroke="#4A2107" stroke-width="2"/>
+                <polygon points="100,154 113,100 100,109 87,100" fill="#1A5FB4" stroke="#4A2107" stroke-width="2"/>
+                <circle cx="100" cy="100" r="9" fill="#FFD54F" stroke="#4A2107" stroke-width="2.5"/>
+              </g>
+            </svg>
+            <div class="compass-controls" role="group" aria-label="Pilih arah kompas">
+              ${DATA.bab5.compassDirections.map((c) => `<button type="button" class="chip-btn ${state.bab5Compass === c.code ? "is-active" : ""}" data-compass="${c.code}">${escapeHtml(c.name)} (${c.code})</button>`).join("")}
             </div>
+          </div>
 
+          <div>
             <div class="info-box">
-              <h4>Jika Kamu Menghadap ${escapeHtml(dir.name)} (${dir.code})</h4>
-              <ul class="bullet-clean">
-                <li><strong>Sebelah kanan:</strong> ${escapeHtml(dir.right)}</li>
-                <li><strong>Sebelah kiri:</strong> ${escapeHtml(dir.left)}</li>
-                <li><strong>Di belakangmu:</strong> ${escapeHtml(dir.back)}</li>
-              </ul>
-              <p style="margin-top: 10px; margin-bottom: 0;">${escapeHtml(dir.tip)}</p>
+              <h4>Menghadap ${escapeHtml(dir.name)} (${dir.code})</h4>
+              <p><strong>Kanan:</strong> ${escapeHtml(dir.right)}</p>
+              <p><strong>Kiri:</strong> ${escapeHtml(dir.left)}</p>
+              <p style="margin-bottom:0;"><strong>Belakang:</strong> ${escapeHtml(dir.back)}</p>
+            </div>
+            <div class="sun-duo">
+              <div class="sun-box">${cartoonArt("sun", 44)}<div><strong>Terbit</strong><br><small>Arah Timur</small></div></div>
+              <div class="sun-box">${cartoonArt("sun", 44)}<div><strong>Terbenam</strong><br><small>Arah Barat</small></div></div>
             </div>
           </div>
-        </section>
+        </div>
       `;
-    } else if (state.bab5Topic === "c") {
-      const f = state.bab5FeatureFilter;
-      topicHtml = `
-        <article class="paper-card">
-          <h2>Topik C: Kenampakan Alam dan Kenampakan Buatan</h2>
-          <p><span class="hl-brick">Kenampakan alam terbentuk melalui proses alami</span> (terbagi menjadi daratan dan perairan), sedangkan <span class="hl-brick">kenampakan buatan dibangun oleh manusia</span> untuk memenuhi kebutuhan hidup.</p>
+    } else if (state.bab5Slide === 2) {
+      const daratanIcons = ["mountain", "hill", "hill", "park", "beach", "beach"];
+      const perairanIcons = ["water", "water", "park", "beach", "beach", "water"];
+      const tab = state.bab5FeatureTab;
+      content = `
+        <figure class="chapter-panorama">
+          <img src="assets/bab5-kenampakan.jpg" alt="Panorama kenampakan alam gunung, sungai, pantai, laut dan kenampakan buatan jembatan, jalan, sekolah">
+          <figcaption>Kenampakan alam terbentuk secara alami, terdiri atas daratan dan perairan.</figcaption>
+        </figure>
 
-          <div class="tab-bar" role="group" aria-label="Filter jenis kenampakan">
-            <button type="button" class="tab-btn tab-btn--leaf ${f === "all" ? "is-active" : ""}" data-feature-filter="all">Semua</button>
-            <button type="button" class="tab-btn tab-btn--leaf ${f === "daratan" ? "is-active" : ""}" data-feature-filter="daratan">Alam: Daratan (6)</button>
-            <button type="button" class="tab-btn tab-btn--leaf ${f === "perairan" ? "is-active" : ""}" data-feature-filter="perairan">Alam: Perairan (6)</button>
-            <button type="button" class="tab-btn tab-btn--leaf ${f === "buatan" ? "is-active" : ""}" data-feature-filter="buatan">Kenampakan Buatan (8)</button>
-          </div>
+        <div class="tab-bar" role="group" aria-label="Pilih jenis kenampakan alam">
+          <button type="button" class="tab-btn ${tab === "daratan" ? "is-active" : ""}" data-b5-feat="daratan">Daratan (6)</button>
+          <button type="button" class="tab-btn ${tab === "perairan" ? "is-active" : ""}" data-b5-feat="perairan">Perairan (6)</button>
+          <button type="button" class="tab-btn ${tab === "sungai" ? "is-active" : ""}" data-b5-feat="sungai">Bagian Sungai (3)</button>
+        </div>
 
-          ${
-            f === "all" || f === "daratan"
-              ? `
-                <h3>Kenampakan Alam Daratan</h3>
-                <div class="feature-ledger" style="margin-bottom: 18px;">
-                  ${DATA.bab5.daratan
-                    .map((item) => `<div class="ledger-card"><h4>${escapeHtml(item.nama)}</h4><p>${escapeHtml(item.arti)}</p></div>`)
-                    .join("")}
-                </div>
-              `
-              : ""
-          }
+        ${
+          tab === "daratan"
+            ? `<div class="pic-grid">${DATA.bab5.daratan.map((d, i) => `<div class="pic-card">${cartoonArt(daratanIcons[i], 54)}<h4>${escapeHtml(d.nama)}</h4><p>${escapeHtml(d.arti)}</p></div>`).join("")}</div>`
+            : tab === "perairan"
+            ? `<div class="pic-grid">${DATA.bab5.perairan.map((d, i) => `<div class="pic-card">${cartoonArt(perairanIcons[i], 54)}<h4>${escapeHtml(d.nama)}</h4><p>${escapeHtml(d.arti)}</p></div>`).join("")}</div>`
+            : `<div class="pic-grid">${DATA.bab5.bagianSungai.map((b, i) => `<div class="pic-card">${cartoonArt(i === 0 ? "mountain" : i === 1 ? "water" : "beach", 56)}<h4>${escapeHtml(b.nama)}</h4><p>${escapeHtml(b.arti)}</p></div>`).join("")}</div>`
+        }
+      `;
+    } else if (state.bab5Slide === 3) {
+      const buatIcons = ["house", "school", "bridge", "water", "park", "road", "road", "mountain"];
+      content = `
+        <div class="buddy-strip">
+          <img src="assets/bolang-boy.jpg" alt="Bolang">
+          <p><strong>Kenampakan Buatan</strong> dibangun oleh manusia. Pada denah, tempat digambar memakai <strong>simbol</strong> supaya mudah dibaca!</p>
+        </div>
 
-          ${
-            f === "all" || f === "perairan"
-              ? `
-                <h3>Kenampakan Alam Perairan</h3>
-                <div class="feature-ledger" style="margin-bottom: 18px;">
-                  ${DATA.bab5.perairan
-                    .map((item) => `<div class="ledger-card"><h4>${escapeHtml(item.nama)}</h4><p>${escapeHtml(item.arti)}</p></div>`)
-                    .join("")}
-                </div>
-                <div class="info-box" style="margin-bottom: 18px;">
-                  <h4>Bagian-Bagian Sungai</h4>
-                  <ul class="bullet-clean">
-                    ${DATA.bab5.bagianSungai.map((b) => `<li><strong>${escapeHtml(b.nama)}:</strong> ${escapeHtml(b.arti)}</li>`).join("")}
-                  </ul>
-                </div>
-              `
-              : ""
-          }
-
-          ${
-            f === "all" || f === "buatan"
-              ? `
-                <h3>Kenampakan Buatan Manusia</h3>
-                <div class="feature-ledger" style="margin-bottom: 18px;">
-                  ${DATA.bab5.buatan
-                    .map((item) => `<div class="ledger-card"><h4>${escapeHtml(item.nama)}</h4><p>${escapeHtml(item.arti)}</p></div>`)
-                    .join("")}
-                </div>
-              `
-              : ""
-          }
-
-          <h3>Simbol pada Denah</h3>
-          <p>Simbol mewakili suatu tempat, benda, atau kenampakan agar denah lebih ringkas dan mudah dibaca.</p>
-          <div class="symbol-row">
-            <div class="symbol-tile">
-              <span class="symbol-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 10v10h14V10"/></svg></span>
-              <span><strong>Simbol Rumah</strong><br><small>Lokasi rumah</small></span>
-            </div>
-            <div class="symbol-tile">
-              <span class="symbol-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="9" r="5"/><line x1="12" y1="14" x2="12" y2="21"/></svg></span>
-              <span><strong>Simbol Pohon</strong><br><small>Area penghijauan</small></span>
-            </div>
-            <div class="symbol-tile">
-              <span class="symbol-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 16c3-4 6 4 9 0s6 4 9 0"/><path d="M3 11c3-4 6 4 9 0s6 4 9 0"/></svg></span>
-              <span><strong>Garis Berkelok</strong><br><small>Menggambarkan sungai</small></span>
-            </div>
-            <div class="symbol-tile">
-              <span class="symbol-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 10l10-5 10 5-10 5z"/><path d="M6 12v6h12v-6"/></svg></span>
-              <span><strong>Simbol Sekolah</strong><br><small>Bangunan sekolah</small></span>
-            </div>
-            <div class="symbol-tile">
-              <span class="symbol-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 15h18"/><path d="M5 15c1.5-5 12.5-5 14 0"/><line x1="6" y1="15" x2="6" y2="19"/><line x1="18" y1="15" x2="18" y2="19"/></svg></span>
-              <span><strong>Simbol Jembatan</strong><br><small>Lokasi jembatan</small></span>
-            </div>
-          </div>
-        </article>
+        <div class="pic-grid">
+          ${DATA.bab5.buatan.map((b, i) => `<div class="pic-card">${cartoonArt(buatIcons[i], 52)}<h4>${escapeHtml(b.nama)}</h4><p>${escapeHtml(b.arti)}</p></div>`).join("")}
+        </div>
       `;
     } else {
-      topicHtml = `
-        <article class="paper-card">
-          <h2>Topik D: Contoh Penggunaan Denah dan 5 Aktivitas</h2>
-          <div class="feature-ledger" style="margin-bottom: 18px;">
-            <div class="ledger-card"><h4>Denah Rumah</h4><p>Menunjukkan ruang tamu, kamar tidur, dapur, kamar mandi, teras, halaman, dan garasi.</p></div>
-            <div class="ledger-card"><h4>Denah Sekolah</h4><p>Menunjukkan gerbang, ruang kelas, kantor, kantin, lapangan, dan kamar mandi.</p></div>
-            <div class="ledger-card"><h4>Denah Lingkungan</h4><p>Menunjukkan rumah warga, jalan, sekolah, toko, taman, dan sungai beserta nama jalan.</p></div>
-            <div class="ledger-card"><h4>Denah Tempat Wisata</h4><p>Membantu pengunjung menemukan pintu masuk, kandang hewan, taman, dan tempat istirahat.</p></div>
-          </div>
-          <h3>5 Aktivitas Belajar Mandiri</h3>
-          <ol class="bullet-clean">
-            <li><strong>Lengkapi Denah:</strong> Tambahkan judul, nama tempat, simbol, dan arah mata angin pada denah rumpang.</li>
-            <li><strong>Arah Mata Angin:</strong> Berdiri menghadap utara lalu sebutkan arah timur, barat, dan selatan.</li>
-            <li><strong>Cari Rute:</strong> Tentukan rute perjalanan dari lokasi awal ke tujuan pada denah lingkungan.</li>
-            <li><strong>Kelompokkan Kenampakan:</strong> Pisahkan kenampakan alam daratan, perairan, dan kenampakan buatan.</li>
-            <li><strong>Buat Denah Lingkungan:</strong> Gambar denah sederhana rumah ke sekolah lalu tukarkan dengan teman.</li>
-          </ol>
-        </article>
-
-        <section class="paper-card" aria-labelledby="coba-pahami-title">
-          <h3 id="coba-pahami-title">Coba Pahami (10 Pertanyaan Refleksi Bab 5)</h3>
-          <p>Jawablah setiap pertanyaan lebih dulu, lalu buka pembahasan untuk memeriksa pemahamanmu.</p>
-          <div class="accordion-list">
-            ${DATA.bab5.cobaPahami
-              .map(
-                (item, idx) => `
-                  <div class="accordion-item">
-                    <button type="button" class="accordion-trigger" aria-expanded="false" data-acc-btn="b5-${idx}">
-                      <span>${escapeHtml(item.q)}</span>
-                      <span class="tag tag-neutral" data-acc-label="b5-${idx}">Lihat Jawaban</span>
-                    </button>
-                    <div class="accordion-panel" id="acc-b5-${idx}" hidden>
-                      <p>${escapeHtml(item.a)}</p>
-                    </div>
-                  </div>
-                `
-              )
-              .join("")}
-          </div>
-          <div class="cover-actions" style="margin-top: 20px; margin-bottom: 0;">
-            <a href="#games" class="btn btn-leaf" data-nav="games">Mainkan Games Bab 5</a>
-            <a href="#bab6" class="btn btn-brick" data-nav="bab6">Lanjut ke Materi Bab 6</a>
-          </div>
-        </section>
+      content = `
+        <div class="buddy-strip">
+          <img src="assets/bolang-girl.jpg" alt="Sahabat Bolang">
+          <p><strong>Tebak Cepat!</strong> Coba jawab dulu di hatimu, lalu ketuk kartunya untuk membuka kunci jawaban.</p>
+        </div>
+        <div class="flash-grid">
+          ${DATA.bab5.cobaPahami
+            .map((item, i) => {
+              const open = Boolean(state.bab5Flipped[i]);
+              return `
+                <button type="button" class="flash-card ${open ? "is-flipped" : ""}" data-b5-flip="${i}" aria-pressed="${open}">
+                  <span class="flash-q">${escapeHtml(item.q)}</span>
+                  ${open ? `<p class="flash-a">${escapeHtml(item.a)}</p>` : `<span class="flash-hint">Ketuk untuk melihat jawaban</span>`}
+                </button>
+              `;
+            })
+            .join("")}
+        </div>
       `;
     }
 
     return `
-      ${renderBuntingSvg()}
-      ${renderSubpageHud("menu", "KEMBALI")}
+      ${renderHud(true, "menu", "MENU")}
+      ${renderHeaderSign("BAB 5: LINGKUNGAN SEKITARKU", "Denah, Arah Mata Angin, Kenampakan Alam & Buatan")}
 
-      <div class="ribbon-banner-wrap">
-        <div class="ribbon-banner">
-          <h1>BAB 5: AKU DAN LINGKUNGAN SEKITARKU</h1>
-          <p>Denah, Arah Mata Angin, serta Kenampakan Alam dan Buatan</p>
+      <div class="slide-dots" role="tablist" aria-label="Pilih kartu materi Bab 5">
+        ${slides.map((label, idx) => `<button type="button" role="tab" aria-selected="${state.bab5Slide === idx}" class="slide-dot-btn ${state.bab5Slide === idx ? "is-active" : ""}" data-b5-slide="${idx}">${label}</button>`).join("")}
+      </div>
+
+      <div class="wood-board">
+        <div class="parchment-inner">
+          ${content}
+          <div class="slide-footer-nav">
+            ${
+              state.bab5Slide > 0
+                ? `<button type="button" class="btn btn-wood" id="b5-prev">Sebelumnya</button>`
+                : `<a href="#tp" class="btn btn-parchment btn-small" data-nav="tp">Lihat TP Bab 5</a>`
+            }
+            <span class="tag tag-gold">Kartu ${state.bab5Slide + 1} / ${slides.length}</span>
+            ${
+              state.bab5Slide < slides.length - 1
+                ? `<button type="button" class="btn btn-green" id="b5-next">Lanjut</button>`
+                : `<a href="#games" class="btn btn-green" data-nav="games">Mainkan Games Bab 5</a>`
+            }
+          </div>
         </div>
       </div>
-
-      <figure class="chapter-hero-media">
-        <img src="assets/bab5-kenampakan.jpg" alt="Panorama kenampakan alam berupa gunung, lembah, sungai, pantai, laut, dan kenampakan buatan berupa jembatan, jalan raya, sekolah, rumah, serta taman">
-        <figcaption class="chapter-hero-caption">Amati panorama ini: mana saja kenampakan alam (gunung, lembah, sungai, pantai, teluk, tanjung) dan mana kenampakan buatan manusia (jembatan, jalan raya, sekolah, rumah, taman)?</figcaption>
-      </figure>
-
-      <div class="callout-bolang">
-        <img src="assets/bolang-guide.jpg" alt="Bolang">
-        <p><strong>Pesan Bolang:</strong> Pilih folder Topik A sampai D di bawah untuk mempelajari Bab 5 dan mencoba Denah Rumah serta Kompas Interaktif!</p>
-      </div>
-
-      <div class="folder-grid" role="tablist" aria-label="Pilih topik Bab 5">
-        ${topics
-          .map(
-            (t) => `
-              <button type="button" role="tab" aria-selected="${state.bab5Topic === t.id}" class="folder-btn ${state.bab5Topic === t.id ? "is-active" : ""}" data-tab-label="${t.tab}" data-bab5-topic="${t.id}">
-                ${escapeHtml(t.label)}
-              </button>
-            `
-          )
-          .join("")}
-      </div>
-
-      ${topicHtml}
     `;
   }
 
   function bindBab5Events() {
-    document.querySelectorAll("[data-bab5-topic]").forEach((btn) => {
+    document.querySelectorAll("[data-b5-slide]").forEach((btn) => {
       btn.addEventListener("click", () => {
         stopNarration(false);
         playTone("nav");
-        state.bab5Topic = btn.getAttribute("data-bab5-topic");
+        state.bab5Slide = Number(btn.getAttribute("data-b5-slide"));
         renderCurrentView();
       });
     });
+    const prev = document.getElementById("b5-prev");
+    const next = document.getElementById("b5-next");
+    if (prev) prev.addEventListener("click", () => { stopNarration(false); playTone("nav"); state.bab5Slide -= 1; renderCurrentView(); });
+    if (next) next.addEventListener("click", () => { stopNarration(false); playTone("nav"); state.bab5Slide += 1; renderCurrentView(); });
 
     document.querySelectorAll("[data-room], [data-room-btn]").forEach((el) => {
       el.addEventListener("click", () => {
@@ -1305,7 +1028,6 @@
         renderCurrentView();
       });
     });
-
     document.querySelectorAll("[data-compass]").forEach((btn) => {
       btn.addEventListener("click", () => {
         state.bab5Compass = btn.getAttribute("data-compass");
@@ -1313,343 +1035,193 @@
         renderCurrentView();
       });
     });
-
-    document.querySelectorAll("[data-feature-filter]").forEach((btn) => {
+    document.querySelectorAll("[data-b5-feat]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        state.bab5FeatureFilter = btn.getAttribute("data-feature-filter");
+        playTone("step");
+        state.bab5FeatureTab = btn.getAttribute("data-b5-feat");
         renderCurrentView();
       });
     });
-
-    bindAccordions();
-  }
-
-  function bindAccordions() {
-    document.querySelectorAll("[data-acc-btn]").forEach((btn) => {
+    document.querySelectorAll("[data-b5-flip]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const key = btn.getAttribute("data-acc-btn");
-        const panel = document.getElementById(`acc-${key}`);
-        const label = document.querySelector(`[data-acc-label="${key}"]`);
-        if (!panel) return;
-        const expanded = btn.getAttribute("aria-expanded") === "true";
-        btn.setAttribute("aria-expanded", String(!expanded));
-        panel.hidden = expanded;
-        if (label) label.textContent = expanded ? "Lihat Jawaban" : "Sembunyikan";
+        const i = btn.getAttribute("data-b5-flip");
+        state.bab5Flipped[i] = !state.bab5Flipped[i];
+        playTone("step");
+        renderCurrentView();
       });
     });
   }
 
+  // 5. MATERI BAB 6 (5 Kartu Visual Interaktif, Ringkas & Ramah Anak!)
   function renderBab6View() {
-    const topics = [
-      { id: "a", tab: "Topik A", label: "Kota, Kabupaten & Desa" },
-      { id: "b", tab: "Topik B", label: "Pemerintahan Daerah" },
-      { id: "c", tab: "Topik C", label: "Tugas Pemimpin & Pilkada" },
-      { id: "d", tab: "Topik D", label: "Istilah, Proyek & Rangkuman" }
-    ];
+    const slides = ["1. Daerah & Ibu Kota", "2. Desa & Kelurahan", "3. Tangga Wilayah", "4. Tugas Pemimpin", "5. Istilah & Proyek"];
+    let content = "";
 
-    let topicHtml = "";
-    if (state.bab6Topic === "a") {
-      topicHtml = `
-        <article class="paper-card">
-          <h2>Topik A: Kota atau Kabupaten Tempat Aku Tinggal</h2>
-          <p><span class="hl-brick">Setiap wilayah memiliki pemimpin yang membantu mengatur wilayah dan melayani masyarakat.</span> Setiap daerah juga memiliki <span class="hl-brick">lambang atau logo daerah</span> berisi gambar hewan, tumbuhan, gunung, bangunan, atau senjata tradisional yang menunjukkan sejarah dan ciri khas daerah tersebut.</p>
-
-          <h3>Kota, Kabupaten, dan 4 Fungsi Ibu Kota</h3>
-          <p>Kota dipimpin oleh <strong>Wali Kota</strong>, sedangkan kabupaten dipimpin oleh <strong>Bupati</strong>. Ibu kota memiliki 4 fungsi penting:</p>
-          <div class="feature-ledger" style="margin-bottom: 18px;">
-            <div class="ledger-card"><h4>Pusat Pemerintahan</h4><p>Tempat kantor pemerintahan kota atau kabupaten untuk melayani warga.</p></div>
-            <div class="ledger-card"><h4>Pusat Pendidikan</h4><p>Berbagai sekolah dan fasilitas pendidikan berkembang di wilayah ibu kota.</p></div>
-            <div class="ledger-card"><h4>Pusat Informasi</h4><p>Informasi disebarkan ke daerah sekitar lewat televisi, radio, surat kabar, dan internet.</p></div>
-            <div class="ledger-card"><h4>Pusat Kegiatan Ekonomi</h4><p>Terdapat kegiatan ekonomi seperti perdagangan dan perkantoran perusahaan.</p></div>
-          </div>
-
-          <h3>Perbedaan Wilayah Desa dan Kelurahan</h3>
-          <div class="table-scroll">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th scope="col" style="width: 190px;">Aspek</th>
-                  <th scope="col">Desa</th>
-                  <th scope="col">Kelurahan</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${DATA.bab6.desaKelurahan
-                  .map(
-                    (row) => `
-                      <tr>
-                        <td><strong>${escapeHtml(row.aspek)}</strong></td>
-                        <td>${escapeHtml(row.desa)}</td>
-                        <td>${escapeHtml(row.kelurahan)}</td>
-                      </tr>
-                    `
-                  )
-                  .join("")}
-              </tbody>
-            </table>
-          </div>
-
-          <div class="tp-overview-grid" style="margin-bottom: 0;">
-            <div class="info-box info-box--brick">
-              <h4>Sebutan Desa di Daerah Lain</h4>
-              <ul class="bullet-clean">
-                <li><strong>Nagari</strong> di Sumatra Barat</li>
-                <li><strong>Gampong</strong> di Aceh</li>
-                <li><strong>Kampung</strong> di Papua dan Kutai Barat</li>
-              </ul>
-            </div>
-            <div class="info-box info-box--brick">
-              <h4>Ketentuan RT dan RW (Menurut Buku)</h4>
-              <ul class="bullet-clean">
-                <li>Setiap <strong>RT</strong> terdiri atas paling sedikit <strong>30 kepala keluarga (KK)</strong>.</li>
-                <li>Setiap <strong>RW</strong> terdiri atas paling sedikit <strong>3 RT</strong> dan paling banyak <strong>10 RT</strong>.</li>
-                <li>Pembentukan RT/RW berasal dari usulan masyarakat lewat musyawarah yang diselenggarakan lurah atau kepala desa.</li>
-              </ul>
-            </div>
-          </div>
-        </article>
+    if (state.bab6Slide === 0) {
+      content = `
+        <figure class="chapter-panorama">
+          <img src="assets/bab6-masyarakat.jpg" alt="Ilustrasi suasana desa dan kota dengan balai desa, kantor pemerintahan, puskesmas, sekolah, dan musyawarah warga">
+          <figcaption>Setiap daerah punya lambang khas, pemimpin, dan ibu kota untuk melayani masyarakat.</figcaption>
+        </figure>
+        <div class="pic-grid pic-grid--2">
+          <div class="pic-card">${cartoonArt("civic", 54)}<h4>Pusat Pemerintahan</h4><p>Tempat kantor pemerintahan melayani warga.</p></div>
+          <div class="pic-card">${cartoonArt("school", 54)}<h4>Pusat Pendidikan</h4><p>Terdapat banyak sekolah dan tempat belajar.</p></div>
+          <div class="pic-card">${cartoonArt("chat", 54)}<h4>Pusat Informasi</h4><p>Menyebarkan berita lewat TV, radio, dan internet.</p></div>
+          <div class="pic-card">${cartoonArt("house", 54)}<h4>Pusat Ekonomi</h4><p>Pusat perdagangan dan kegiatan usaha warga.</p></div>
+        </div>
       `;
-    } else if (state.bab6Topic === "b") {
-      const selected = DATA.bab6.wilayah.find((w) => w.level === state.bab6Level) || DATA.bab6.wilayah[0];
-      topicHtml = `
-        <article class="paper-card">
-          <h2>Topik B: Pemerintahan di Daerahku</h2>
-          <p><span class="hl-brick">Agar pelayanan masyarakat lebih mudah, kota atau kabupaten dibagi menjadi beberapa kecamatan</span> yang dipimpin seorang <strong>Camat</strong> (ditunjuk oleh wali kota atau bupati). Contoh susunan wilayah dari besar ke kecil: Provinsi Jawa Barat -&gt; Kabupaten/Kota -&gt; Kecamatan -&gt; Desa/Kelurahan -&gt; RW -&gt; RT.</p>
-        </article>
-
-        <section class="interactive-lab interactive-lab--brick" aria-labelledby="lab-hierarchy-title">
-          <span class="tag tag-brick" style="margin-bottom: 8px;">Simulasi Interaktif: Di Manakah Aku di Peta?</span>
-          <h3 id="lab-hierarchy-title">Klik Tingkatan Wilayah dari Terbesar hingga Terkecil</h3>
-          <p>Pilih salah satu lapisan wilayah untuk melihat pemimpin, cara penentuan, dan tugasnya.</p>
-          <div class="lab-grid">
-            <div class="hierarchy-rings" role="group" aria-label="Pilih tingkatan wilayah pemerintahan">
-              ${DATA.bab6.wilayah
-                .map(
-                  (w) => `
-                    <button type="button" class="ring-btn ${state.bab6Level === w.level ? "is-active" : ""}" data-wilayah-level="${w.level}">
-                      <span><strong>Tingkat ${w.level}:</strong> ${escapeHtml(w.nama)}</span>
-                      <span class="ring-sub">${escapeHtml(w.pemimpin)}</span>
-                    </button>
-                  `
-                )
-                .join("")}
-            </div>
-
-            <div class="info-box info-box--brick">
-              <span class="tag tag-brick" style="margin-bottom: 8px;">Tingkat ${selected.level} dari 6</span>
-              <h4>${escapeHtml(selected.nama)}</h4>
-              <p><strong>Pemimpin:</strong> ${escapeHtml(selected.pemimpin)}</p>
-              <p><strong>Cara penentuan:</strong> ${escapeHtml(selected.cara)}</p>
-              <p><strong>Tugas &amp; peran:</strong> ${escapeHtml(selected.peran)}</p>
-              <p style="margin-bottom: 0;"><strong>Keterangan:</strong> ${escapeHtml(selected.contoh)}</p>
-            </div>
+    } else if (state.bab6Slide === 1) {
+      content = `
+        <div class="pic-grid pic-grid--2" style="margin-bottom: 14px;">
+          <div class="pic-card">
+            <span class="tag tag-green">Wilayah Perdesaan</span>
+            ${cartoonArt("village", 64)}
+            <h4>Desa</h4>
+            <p>Dipimpin <strong>Kepala Desa</strong> (dipilih warga lewat <strong>Pilkades</strong>). Umumnya bekerja bertani &amp; beternak.</p>
           </div>
-        </section>
-
-        <article class="paper-card">
-          <h3>Tabel Susunan Wilayah dan Pemimpinnya</h3>
-          <div class="table-scroll" style="margin-bottom: 0;">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th scope="col">Tingkatan Wilayah</th>
-                  <th scope="col">Pemimpin</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr><td>Provinsi</td><td>Gubernur</td></tr>
-                <tr><td>Kota</td><td>Wali Kota</td></tr>
-                <tr><td>Kabupaten</td><td>Bupati</td></tr>
-                <tr><td>Kecamatan</td><td>Camat</td></tr>
-                <tr><td>Kelurahan</td><td>Lurah</td></tr>
-                <tr><td>Desa</td><td>Kepala Desa</td></tr>
-                <tr><td>Rukun Warga (RW)</td><td>Ketua RW</td></tr>
-                <tr><td>Rukun Tetangga (RT)</td><td>Ketua RT</td></tr>
-              </tbody>
-            </table>
+          <div class="pic-card">
+            <span class="tag tag-sky">Umumnya Perkotaan</span>
+            ${cartoonArt("civic", 64)}
+            <h4>Kelurahan</h4>
+            <p>Dipimpin <strong>Lurah</strong> (ditunjuk Bupati/Wali Kota). Pekerjaan warga lebih beragam.</p>
           </div>
-        </article>
+        </div>
+
+        <div class="pic-grid">
+          <div class="pic-card">${cartoonArt("map", 48)}<h4>Sebutan Lain Desa</h4><p><strong>Nagari</strong> (Sumbar), <strong>Gampong</strong> (Aceh), <strong>Kampung</strong> (Papua).</p></div>
+          <div class="pic-card">${cartoonArt("group", 48)}<h4>Ketentuan RT</h4><p>1 RT terdiri dari paling sedikit <strong>30 kepala keluarga</strong>.</p></div>
+          <div class="pic-card">${cartoonArt("house", 48)}<h4>Ketentuan RW</h4><p>1 RW terdiri dari <strong>3 sampai 10 RT</strong>.</p></div>
+        </div>
       `;
-    } else if (state.bab6Topic === "c") {
-      topicHtml = `
-        <article class="paper-card">
-          <h2>Topik C: Mengenal Tugas Pemimpin di Daerahku</h2>
-          <p><span class="hl-brick">Para pemimpin bekerja sama agar kehidupan masyarakat berjalan tertib</span> dan pelayanan kepada warga terlaksana dengan baik.</p>
+    } else if (state.bab6Slide === 2) {
+      const sel = DATA.bab6.wilayah.find((w) => w.level === state.bab6Level) || DATA.bab6.wilayah[0];
+      content = `
+        <div class="buddy-strip">
+          <img src="assets/bolang-boy.jpg" alt="Bolang">
+          <p><strong>Di Manakah Aku di Peta?</strong> Klik salah satu tingkatan wilayah dari Provinsi (terbesar) sampai RT (terdekat rumahmu)!</p>
+        </div>
 
-          <h3>Perbedaan Pilkada dan Pilkades</h3>
-          <div class="table-scroll">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th scope="col">Pilkada (Pemilihan Kepala Daerah)</th>
-                  <th scope="col">Pilkades (Pemilihan Kepala Desa)</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr><td>Pemilihan kepala daerah.</td><td>Pemilihan kepala desa.</td></tr>
-                <tr><td>Memilih bupati atau wali kota.</td><td>Memilih kepala desa.</td></tr>
-                <tr><td>Dilakukan oleh rakyat yang memiliki hak pilih di daerah terkait.</td><td>Dilakukan secara langsung oleh warga desa.</td></tr>
-              </tbody>
-            </table>
-          </div>
-
-          <h3>Tugas Pemimpin di Daerah</h3>
-          <div class="table-scroll">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th scope="col" style="width: 220px;">Pemimpin</th>
-                  <th scope="col">Tugas Utama</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr><td><strong>Ketua RT dan Ketua RW</strong></td><td>Menjadi sarana komunikasi dua arah antara masyarakat dengan pemerintah kelurahan atau desa.</td></tr>
-                <tr><td><strong>Lurah dan Kepala Desa</strong></td><td>Melakukan kegiatan pemberdayaan masyarakat.</td></tr>
-                <tr><td><strong>Camat</strong></td><td>Mengoordinasikan kegiatan pemberdayaan masyarakat di wilayah kecamatan.</td></tr>
-                <tr><td><strong>Bupati dan Wali Kota</strong></td><td>Melindungi masyarakat, meningkatkan mutu kehidupan masyarakat, serta menyelenggarakan pelayanan pendidikan dan kesehatan.</td></tr>
-              </tbody>
-            </table>
-          </div>
-
-          <div class="tp-overview-grid" style="margin-bottom: 0;">
-            <div class="info-box info-box--brick">
-              <h4>Mengapa Masyarakat Butuh Pemimpin?</h4>
-              <p style="margin-bottom: 0;">Pemimpin membantu mengoordinasikan kegiatan, menyelesaikan persoalan bersama, menghubungkan warga dengan pemerintah, serta memastikan aspirasi dan pelayanan masyarakat mendapat perhatian.</p>
-            </div>
-            <div class="info-box info-box--brick">
-              <h4>Analogi Pemimpin di Sekolah</h4>
-              <p style="margin-bottom: 0;">Seperti di sekolah yang memiliki kepala sekolah, guru, wali kelas, dan ketua kelas agar kegiatan belajar tertib, di masyarakat juga ada pemimpin pada setiap tingkatan wilayah.</p>
-            </div>
-          </div>
-        </article>
-      `;
-    } else {
-      const savedProj = safeGetStorage(STORAGE_KEYS.miniProject, {
-        provinsi: "",
-        kotakab: "",
-        kecamatan: "",
-        desakel: "",
-        rw: "",
-        rt: ""
-      });
-      topicHtml = `
-        <section class="paper-card" aria-labelledby="glosarium-title">
-          <h2 id="glosarium-title">Kartu Istilah Penting (Ketuk untuk Membuka Arti)</h2>
-          <p>Klik atau tekan Enter pada kartu untuk melihat arti istilah penting di Bab 6.</p>
-          <div class="glossary-grid">
-            ${DATA.bab6.glosarium
-              .map((g, i) => {
-                const flipped = Boolean(state.bab6Flipped[i]);
-                return `
-                  <button type="button" class="glossary-card ${flipped ? "is-flipped" : ""}" data-glossary="${i}" aria-pressed="${flipped}">
-                    <span class="glossary-term">${escapeHtml(g.istilah)}</span>
-                    ${
-                      flipped
-                        ? `<p class="glossary-def">${escapeHtml(g.arti)}</p>`
-                        : `<span class="glossary-hint">Ketuk untuk membuka arti</span>`
-                    }
+        <div class="lab-grid">
+          <div class="hierarchy-rings" role="group" aria-label="Pilih tingkatan wilayah">
+            ${DATA.bab6.wilayah
+              .map(
+                (w) => `
+                  <button type="button" class="ring-btn ${state.bab6Level === w.level ? "is-active" : ""}" data-wilayah-level="${w.level}">
+                    <span><strong>${w.level}.</strong> ${escapeHtml(w.nama)}</span>
+                    <span class="ring-sub">${escapeHtml(w.pemimpin)}</span>
                   </button>
-                `;
-              })
+                `
+              )
               .join("")}
           </div>
-        </section>
 
-        <section class="paper-card" aria-labelledby="proyek-mini-title">
-          <h3 id="proyek-mini-title">Proyek Mini: Wilayah Tempat Aku Tinggal</h3>
-          <p>Lengkapi informasi wilayah tempat tinggalmu sendiri. Catatan tersimpan di browser perangkatmu.</p>
-          <form id="mini-project-form" novalidate>
+          <div class="info-box">
+            <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
+              ${cartoonArt("leader", 50)}
+              <div>
+                <span class="tag tag-brick">Tingkat ${sel.level} dari 6</span>
+                <h4 style="margin:4px 0 0;">${escapeHtml(sel.nama)}</h4>
+              </div>
+            </div>
+            <p><strong>Pemimpin:</strong> ${escapeHtml(sel.pemimpin)}</p>
+            <p><strong>Penentuan:</strong> ${escapeHtml(sel.cara)}</p>
+            <p style="margin-bottom:0;"><strong>Tugas:</strong> ${escapeHtml(sel.peran)}</p>
+          </div>
+        </div>
+      `;
+    } else if (state.bab6Slide === 3) {
+      content = `
+        <div class="pic-grid pic-grid--2" style="margin-bottom: 14px;">
+          <div class="pic-card">${cartoonArt("group", 54)}<h4>Ketua RT &amp; Ketua RW</h4><p>Menjadi penghubung komunikasi warga dengan desa atau kelurahan.</p></div>
+          <div class="pic-card">${cartoonArt("village", 54)}<h4>Lurah &amp; Kepala Desa</h4><p>Melakukan kegiatan pemberdayaan masyarakat setempat.</p></div>
+          <div class="pic-card">${cartoonArt("leader", 54)}<h4>Camat</h4><p>Mengoordinasikan kegiatan pemberdayaan di tingkat kecamatan.</p></div>
+          <div class="pic-card">${cartoonArt("civic", 54)}<h4>Bupati &amp; Wali Kota</h4><p>Melindungi warga serta melayani pendidikan dan kesehatan daerah.</p></div>
+        </div>
+
+        <div class="sun-duo">
+          <div class="info-box"><h4>Pilkada</h4><p style="margin:0;">Pemilihan <strong>Bupati atau Wali Kota</strong> oleh rakyat daerah.</p></div>
+          <div class="info-box"><h4>Pilkades</h4><p style="margin:0;">Pemilihan <strong>Kepala Desa</strong> secara langsung oleh warga desa.</p></div>
+        </div>
+      `;
+    } else {
+      const savedProj = safeGetStorage(STORAGE_KEYS.miniProject, { provinsi: "", kotakab: "", kecamatan: "", desakel: "", rw: "", rt: "" });
+      content = `
+        <h3 style="margin-bottom: 10px;">Ketuk Kartu untuk Membuka Arti Istilah</h3>
+        <div class="flash-grid flash-grid--3" style="margin-bottom: 18px;">
+          ${DATA.bab6.glosarium
+            .map((g, i) => {
+              const open = Boolean(state.bab6Flipped[i]);
+              return `
+                <button type="button" class="flash-card ${open ? "is-flipped" : ""}" data-glossary="${i}" aria-pressed="${open}">
+                  <span class="flash-q">${escapeHtml(g.istilah)}</span>
+                  ${open ? `<p class="flash-a">${escapeHtml(g.arti)}</p>` : `<span class="flash-hint">Ketuk untuk arti</span>`}
+                </button>
+              `;
+            })
+            .join("")}
+        </div>
+
+        <div class="info-box">
+          <h4>Proyek Mini: Wilayah Tempat Tinggalku</h4>
+          <form id="mini-project-form" novalidate style="margin-top: 10px;">
             <div class="form-grid-2">
-              <label class="field-group">
-                <span class="field-label">Provinsi</span>
-                <input type="text" class="field-input" name="provinsi" value="${escapeHtml(savedProj.provinsi)}" placeholder="Nama provinsimu">
-              </label>
-              <label class="field-group">
-                <span class="field-label">Kota atau Kabupaten</span>
-                <input type="text" class="field-input" name="kotakab" value="${escapeHtml(savedProj.kotakab)}" placeholder="Nama kota atau kabupaten">
-              </label>
-              <label class="field-group">
-                <span class="field-label">Kecamatan</span>
-                <input type="text" class="field-input" name="kecamatan" value="${escapeHtml(savedProj.kecamatan)}" placeholder="Nama kecamatan">
-              </label>
-              <label class="field-group">
-                <span class="field-label">Desa atau Kelurahan</span>
-                <input type="text" class="field-input" name="desakel" value="${escapeHtml(savedProj.desakel)}" placeholder="Nama desa atau kelurahan">
-              </label>
-              <label class="field-group">
-                <span class="field-label">RW</span>
-                <input type="text" class="field-input" name="rw" value="${escapeHtml(savedProj.rw)}" placeholder="Contoh: RW 03">
-              </label>
-              <label class="field-group">
-                <span class="field-label">RT</span>
-                <input type="text" class="field-input" name="rt" value="${escapeHtml(savedProj.rt)}" placeholder="Contoh: RT 02">
-              </label>
+              <label class="field-group"><span class="field-label">Provinsi</span><input type="text" class="field-input" name="provinsi" value="${escapeHtml(savedProj.provinsi)}" placeholder="Nama provinsi"></label>
+              <label class="field-group"><span class="field-label">Kota / Kabupaten</span><input type="text" class="field-input" name="kotakab" value="${escapeHtml(savedProj.kotakab)}" placeholder="Nama kota atau kabupaten"></label>
+              <label class="field-group"><span class="field-label">Kecamatan</span><input type="text" class="field-input" name="kecamatan" value="${escapeHtml(savedProj.kecamatan)}" placeholder="Nama kecamatan"></label>
+              <label class="field-group"><span class="field-label">Desa / Kelurahan</span><input type="text" class="field-input" name="desakel" value="${escapeHtml(savedProj.desakel)}" placeholder="Nama desa atau kelurahan"></label>
+              <label class="field-group"><span class="field-label">RW</span><input type="text" class="field-input" name="rw" value="${escapeHtml(savedProj.rw)}" placeholder="Contoh: RW 03"></label>
+              <label class="field-group"><span class="field-label">RT</span><input type="text" class="field-input" name="rt" value="${escapeHtml(savedProj.rt)}" placeholder="Contoh: RT 02"></label>
             </div>
             <p class="form-error" id="proj-error" role="alert" hidden></p>
             <p class="form-success" id="proj-success" role="status" hidden></p>
-            <button type="submit" class="btn btn-brick">Simpan Catatan Wilayahku</button>
+            <button type="submit" class="btn btn-brick btn-small">Simpan Catatan Wilayahku</button>
           </form>
-        </section>
-
-        <article class="paper-card">
-          <h3>Rangkuman Bab 6</h3>
-          <ul class="bullet-clean">
-            ${DATA.bab6.rangkuman.map((r) => `<li>${escapeHtml(r)}</li>`).join("")}
-          </ul>
-          <div class="cover-actions" style="margin-top: 18px; margin-bottom: 0;">
-            <a href="#games" class="btn btn-leaf" data-nav="games">Mainkan Games Bab 6</a>
-            <a href="#kuis" class="btn btn-brick" data-nav="kuis">Kerjakan Kuis Digital</a>
-          </div>
-        </article>
+        </div>
       `;
     }
 
     return `
-      ${renderBuntingSvg()}
-      ${renderSubpageHud("menu", "KEMBALI")}
+      ${renderHud(true, "menu", "MENU")}
+      ${renderHeaderSign("BAB 6: BAGIAN DARI MASYARAKAT", "Wilayah Tempat Tinggal & Pemerintahan Daerah")}
 
-      <div class="ribbon-banner-wrap">
-        <div class="ribbon-banner">
-          <h1>BAB 6: AKU BAGIAN DARI MASYARAKAT</h1>
-          <p>Lambang Daerah, Pemerintahan Daerah, dan Tugas Pemimpin di Masyarakat</p>
+      <div class="slide-dots" role="tablist" aria-label="Pilih kartu materi Bab 6">
+        ${slides.map((label, idx) => `<button type="button" role="tab" aria-selected="${state.bab6Slide === idx}" class="slide-dot-btn ${state.bab6Slide === idx ? "is-active" : ""}" data-b6-slide="${idx}">${label}</button>`).join("")}
+      </div>
+
+      <div class="wood-board">
+        <div class="parchment-inner">
+          ${content}
+          <div class="slide-footer-nav">
+            ${
+              state.bab6Slide > 0
+                ? `<button type="button" class="btn btn-wood" id="b6-prev">Sebelumnya</button>`
+                : `<a href="#tp" class="btn btn-parchment btn-small" data-nav="tp">Lihat TP Bab 6</a>`
+            }
+            <span class="tag tag-gold">Kartu ${state.bab6Slide + 1} / ${slides.length}</span>
+            ${
+              state.bab6Slide < slides.length - 1
+                ? `<button type="button" class="btn btn-green" id="b6-next">Lanjut</button>`
+                : `<a href="#games" class="btn btn-green" data-nav="games">Mainkan Games Bab 6</a>`
+            }
+          </div>
         </div>
       </div>
-
-      <figure class="chapter-hero-media">
-        <img src="assets/bab6-masyarakat.jpg" alt="Ilustrasi suasana desa dengan sawah dan balai desa di kiri serta wilayah kelurahan dengan kantor pemerintahan, puskesmas, sekolah, dan musyawarah warga di kanan">
-        <figcaption class="chapter-hero-caption">Perbandingan kehidupan masyarakat desa (kiri) dan wilayah perkotaan atau kelurahan (kanan) beserta fasilitas pelayanannya.</figcaption>
-      </figure>
-
-      <div class="callout-bolang">
-        <img src="assets/bolang-guide.jpg" alt="Bolang">
-        <p><strong>Pesan Bolang:</strong> Pilih folder Topik A sampai D di bawah untuk menjelajahi tingkatan wilayah dari Provinsi sampai RT dan mengenal para pemimpinnya!</p>
-      </div>
-
-      <div class="folder-grid" role="tablist" aria-label="Pilih topik Bab 6">
-        ${topics
-          .map(
-            (t) => `
-              <button type="button" role="tab" aria-selected="${state.bab6Topic === t.id}" class="folder-btn ${state.bab6Topic === t.id ? "is-active" : ""}" data-tab-label="${t.tab}" data-bab6-topic="${t.id}">
-                ${escapeHtml(t.label)}
-              </button>
-            `
-          )
-          .join("")}
-      </div>
-
-      ${topicHtml}
     `;
   }
 
   function bindBab6Events() {
-    document.querySelectorAll("[data-bab6-topic]").forEach((btn) => {
+    document.querySelectorAll("[data-b6-slide]").forEach((btn) => {
       btn.addEventListener("click", () => {
         stopNarration(false);
         playTone("nav");
-        state.bab6Topic = btn.getAttribute("data-bab6-topic");
+        state.bab6Slide = Number(btn.getAttribute("data-b6-slide"));
         renderCurrentView();
       });
     });
+    const prev = document.getElementById("b6-prev");
+    const next = document.getElementById("b6-next");
+    if (prev) prev.addEventListener("click", () => { stopNarration(false); playTone("nav"); state.bab6Slide -= 1; renderCurrentView(); });
+    if (next) next.addEventListener("click", () => { stopNarration(false); playTone("nav"); state.bab6Slide += 1; renderCurrentView(); });
 
     document.querySelectorAll("[data-wilayah-level]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -1658,7 +1230,6 @@
         renderCurrentView();
       });
     });
-
     document.querySelectorAll("[data-glossary]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const idx = btn.getAttribute("data-glossary");
@@ -1667,7 +1238,6 @@
         renderCurrentView();
       });
     });
-
     const projForm = document.getElementById("mini-project-form");
     if (projForm) {
       projForm.addEventListener("submit", (e) => {
@@ -1684,29 +1254,26 @@
         const errEl = document.getElementById("proj-error");
         const okEl = document.getElementById("proj-success");
         if (!payload.provinsi && !payload.kotakab && !payload.desakel) {
-          errEl.textContent = "Isi minimal satu kolom wilayah tempat tinggalmu sebelum menyimpan.";
+          errEl.textContent = "Isi minimal satu kolom wilayah tempat tinggalmu dulu.";
           errEl.hidden = false;
           okEl.hidden = true;
           return;
         }
         errEl.hidden = true;
         safeSetStorage(STORAGE_KEYS.miniProject, payload);
-        okEl.textContent = "Catatan wilayah tempat tinggalmu berhasil disimpan di perangkat ini.";
+        okEl.textContent = "Catatan wilayahmu berhasil disimpan!";
         okEl.hidden = false;
         playTone("correct");
       });
     }
   }
 
+  // 6. KUIS
   function initQuiz(mode) {
     state.quizMode = mode;
-    if (mode === "bab5") {
-      state.quizQuestions = [...DATA.quiz.bab5];
-    } else if (mode === "bab6") {
-      state.quizQuestions = [...DATA.quiz.bab6];
-    } else {
-      state.quizQuestions = [...DATA.quiz.bab5.slice(0, 5), ...DATA.quiz.bab6.slice(0, 5)];
-    }
+    if (mode === "bab5") state.quizQuestions = [...DATA.quiz.bab5];
+    else if (mode === "bab6") state.quizQuestions = [...DATA.quiz.bab6];
+    else state.quizQuestions = [...DATA.quiz.bab5.slice(0, 5), ...DATA.quiz.bab6.slice(0, 5)];
     state.quizIndex = 0;
     state.quizScore = 0;
     state.quizSelected = null;
@@ -1717,149 +1284,102 @@
     const total = state.quizQuestions.length;
     const current = state.quizQuestions[state.quizIndex];
     const letters = ["A", "B", "C", "D"];
-
     let stageHtml = "";
+
     if (state.quizFinished) {
       const pct = Math.round((state.quizScore / total) * 100);
-      let badge = "Penjelajah Pemula";
-      let note = "Baca kembali bagian materi yang masih keliru, lalu coba lagi agar nilaimu makin tinggi!";
-      if (pct >= 85) {
-        badge = "Ahli Petualangan Nusantara";
-        note = "Hebat sekali! Kamu sudah memahami denah, arah mata angin, kenampakan alam, dan pemerintahan daerah dengan sangat baik.";
-      } else if (pct >= 60) {
-        badge = "Penjelajah Tangguh";
-        note = "Bagus! Sebagian besar soal sudah terjawab benar. Tinggal perkuat beberapa konsep lagi.";
-      }
-
+      const badge = pct >= 85 ? "Ahli Petualangan Nusantara" : pct >= 60 ? "Penjelajah Tangguh" : "Penjelajah Pemula";
       stageHtml = `
         <div class="result-banner">
-          <div class="result-score-ring">
-            <span class="result-score-num">${pct}</span>
-            <small>Nilai</small>
-          </div>
+          <div class="result-score-ring"><span class="result-score-num">${pct}</span><small>Nilai</small></div>
           <div>
-            <span class="tag tag-amber" style="margin-bottom: 8px;">Lencana: ${escapeHtml(badge)}</span>
+            <span class="tag tag-gold" style="margin-bottom: 8px;">Lencana: ${escapeHtml(badge)}</span>
             <h2>Misi Kuis Selesai!</h2>
-            <p>Kamu menjawab benar <strong>${state.quizScore} dari ${total} soal</strong>.</p>
-            <p style="color: var(--ink-secondary);">${escapeHtml(note)}</p>
-            <div class="cover-actions" style="margin-bottom: 0;">
-              <button type="button" class="btn btn-brick" id="quiz-retry-btn">Ulangi Kuis Ini</button>
-              <button type="button" class="btn btn-leaf" id="quiz-switch-final">Coba Final Mission</button>
+            <p>Benar <strong>${state.quizScore} dari ${total} soal</strong>.</p>
+            <div class="hud-group">
+              <button type="button" class="btn btn-brick btn-small" id="quiz-retry-btn">Ulangi Kuis</button>
+              <button type="button" class="btn btn-green btn-small" id="quiz-switch-final">Coba Final Mission</button>
             </div>
           </div>
         </div>
       `;
     } else if (current) {
       const answered = state.quizSelected !== null;
-      const isCorrect = state.quizSelected === current.answer;
+      const ok = state.quizSelected === current.answer;
       const pctBar = Math.round(((state.quizIndex + (answered ? 1 : 0)) / total) * 100);
-
       stageHtml = `
-        <div>
-          <div class="quiz-meta">
-            <span>Soal ${state.quizIndex + 1} dari ${total} (${escapeHtml(current.bab)})</span>
-            <span>Skor sementara: ${state.quizScore}</span>
-          </div>
-          <div class="progress-track" aria-hidden="true">
-            <div class="progress-fill" style="width: ${pctBar}%"></div>
-          </div>
-          <h2 class="quiz-question">${escapeHtml(current.q)}</h2>
-          <div class="option-list" role="group" aria-label="Pilihan jawaban soal">
-            ${current.options
-              .map((opt, idx) => {
-                let cls = "";
-                if (answered) {
-                  if (idx === current.answer) cls = "is-correct";
-                  else if (idx === state.quizSelected) cls = "is-wrong";
-                }
-                return `
-                  <button type="button" class="option-btn ${cls}" data-quiz-opt="${idx}" ${answered ? "disabled" : ""}>
-                    <span class="option-letter">${letters[idx]}</span>
-                    <span>${escapeHtml(opt)}</span>
-                  </button>
-                `;
-              })
-              .join("")}
-          </div>
-
-          ${
-            answered
-              ? `
-                <div class="feedback-box ${isCorrect ? "is-correct" : "is-wrong"}" role="status">
-                  <strong>${isCorrect ? "Jawaban Benar!" : "Belum Tepat."}</strong> ${escapeHtml(current.explain)}
-                </div>
-                <div class="quiz-footer">
-                  <span>${state.quizIndex + 1 < total ? "Lanjut ke soal berikutnya." : "Semua soal sudah dijawab."}</span>
-                  <button type="button" class="btn btn-brick" id="quiz-next-btn">${state.quizIndex + 1 < total ? "Soal Berikutnya" : "Lihat Skor Akhir"}</button>
-                </div>
-              `
-              : ""
-          }
+        <div class="quiz-meta">
+          <span>Soal ${state.quizIndex + 1} dari ${total} (${escapeHtml(current.bab)})</span>
+          <span>Skor: ${state.quizScore}</span>
         </div>
+        <div class="progress-track" aria-hidden="true"><div class="progress-fill" style="width:${pctBar}%"></div></div>
+        <h2 class="quiz-question">${escapeHtml(current.q)}</h2>
+        <div class="option-list" role="group" aria-label="Pilihan jawaban">
+          ${current.options
+            .map((opt, idx) => {
+              let cls = "";
+              if (answered) {
+                if (idx === current.answer) cls = "is-correct";
+                else if (idx === state.quizSelected) cls = "is-wrong";
+              }
+              return `<button type="button" class="option-btn ${cls}" data-quiz-opt="${idx}" ${answered ? "disabled" : ""}><span class="option-letter">${letters[idx]}</span><span>${escapeHtml(opt)}</span></button>`;
+            })
+            .join("")}
+        </div>
+        ${
+          answered
+            ? `
+              <div class="feedback-box ${ok ? "is-correct" : "is-wrong"}" role="status">
+                <strong>${ok ? "Jawaban Benar!" : "Belum Tepat."}</strong> ${escapeHtml(current.explain)}
+              </div>
+              <div class="quiz-footer">
+                <span></span>
+                <button type="button" class="btn btn-green" id="quiz-next-btn">${state.quizIndex + 1 < total ? "Soal Berikutnya" : "Lihat Skor Akhir"}</button>
+              </div>
+            `
+            : ""
+        }
       `;
     }
 
     return `
-      ${renderBuntingSvg()}
-      ${renderSubpageHud("menu", "KEMBALI")}
+      ${renderHud(true, "menu", "MENU")}
+      ${renderHeaderSign("KUIS PETUALANGAN", "Pilih paket kuis dan uji pemahamanmu!")}
 
-      <div class="wood-sign-wrap">
-        <div class="wood-sign">
-          <h1>KUIS DIGITAL</h1>
-          <p class="wood-sign-sub">Evaluasi Pilihan Ganda &amp; Final Mission Bab 5 dan Bab 6</p>
-        </div>
-      </div>
-
-      <div class="quiz-mode-grid" role="group" aria-label="Pilih paket soal kuis">
+      <div class="quiz-mode-grid" role="group" aria-label="Pilih paket kuis">
         <button type="button" class="mode-card ${state.quizMode === "bab5" ? "is-active" : ""}" data-quiz-mode="bab5">
-          <span class="tag tag-amber">7 Soal PG</span>
-          <h3>Kuis Bab 5</h3>
-          <p>Denah, arah mata angin, kenampakan alam dan buatan.</p>
+          <span class="tag tag-gold">7 Soal</span><h3>Kuis Bab 5</h3><p>Denah, kompas &amp; kenampakan.</p>
         </button>
         <button type="button" class="mode-card ${state.quizMode === "bab6" ? "is-active" : ""}" data-quiz-mode="bab6">
-          <span class="tag tag-amber">7 Soal PG</span>
-          <h3>Kuis Bab 6</h3>
-          <p>Urutan wilayah, desa/kelurahan, Pilkada, tugas pemimpin.</p>
+          <span class="tag tag-gold">7 Soal</span><h3>Kuis Bab 6</h3><p>Wilayah &amp; tugas pemimpin.</p>
         </button>
         <button type="button" class="mode-card ${state.quizMode === "final" ? "is-active" : ""}" data-quiz-mode="final">
-          <span class="tag tag-amber">10 Soal PG</span>
-          <h3>Final Mission</h3>
-          <p>Tantangan evaluasi gabungan Bab 5 dan Bab 6.</p>
+          <span class="tag tag-gold">10 Soal</span><h3>Final Mission</h3><p>Gabungan Bab 5 &amp; Bab 6.</p>
         </button>
       </div>
 
-      <section class="cork-stage">
-        ${stageHtml}
-      </section>
+      <section class="wood-board"><div class="parchment-inner">${stageHtml}</div></section>
 
-      <section class="essay-list" aria-labelledby="uraian-title">
-        <div class="paper-card">
-          <h2 id="uraian-title">Latihan Soal Uraian Mandiri</h2>
-          <p style="color: var(--ink-secondary); margin-bottom: 0;">Tulis jawaban dengan bahasamu sendiri, lalu buka poin pembahasan untuk memeriksa kelengkapannya.</p>
+      <section class="wood-board" aria-labelledby="uraian-title">
+        <div class="parchment-inner">
+          <h2 id="uraian-title">Latihan Uraian Singkat</h2>
+          <div class="pic-grid pic-grid--2" style="margin-top: 10px;">
+            ${DATA.quiz.uraian
+              .map((item, idx) => {
+                const open = Boolean(state.essayOpen[idx]);
+                return `
+                  <div class="info-box">
+                    <span class="tag ${item.bab === "Bab 5" ? "tag-green" : "tag-brick"}" style="margin-bottom:6px;">${escapeHtml(item.bab)}</span>
+                    <p style="font-weight:700;">${idx + 1}. ${escapeHtml(item.q)}</p>
+                    <label class="field-group"><span class="sr-only">Jawaban uraian ${idx + 1}</span><textarea class="field-textarea" style="min-height:66px;" placeholder="Tulis jawabanmu..."></textarea></label>
+                    <button type="button" class="btn btn-parchment btn-small" data-essay-toggle="${idx}" aria-expanded="${open}">${open ? "Sembunyikan Poin" : "Lihat Poin Jawaban"}</button>
+                    ${open ? `<p style="margin:8px 0 0; font-size:0.88rem; color:var(--green-dark);"><strong>Poin Pembahasan:</strong> ${escapeHtml(item.poin)}</p>` : ""}
+                  </div>
+                `;
+              })
+              .join("")}
+          </div>
         </div>
-        ${DATA.quiz.uraian
-          .map((item, idx) => {
-            const open = Boolean(state.essayOpen[idx]);
-            return `
-              <div class="essay-card">
-                <span class="tag ${item.bab === "Bab 5" ? "tag-leaf" : "tag-brick"}" style="margin-bottom: 8px;">${escapeHtml(item.bab)}</span>
-                <h3>${idx + 1}. ${escapeHtml(item.q)}</h3>
-                <label class="field-group" style="margin-top: 10px;">
-                  <span class="sr-only">Jawaban uraian nomor ${idx + 1}</span>
-                  <textarea class="field-textarea" style="min-height: 76px;" placeholder="Tulis jawabanmu di sini untuk latihan..."></textarea>
-                </label>
-                <button type="button" class="btn btn-secondary btn-small" data-essay-toggle="${idx}" aria-expanded="${open}">
-                  ${open ? "Sembunyikan Poin Jawaban" : "Lihat Poin Jawaban"}
-                </button>
-                ${
-                  open
-                    ? `<div class="info-box" style="margin-top: 10px;"><strong>Poin Pembahasan:</strong> ${escapeHtml(item.poin)}</div>`
-                    : ""
-                }
-              </div>
-            `;
-          })
-          .join("")}
       </section>
     `;
   }
@@ -1873,29 +1393,25 @@
         renderCurrentView();
       });
     });
-
     document.querySelectorAll("[data-quiz-opt]").forEach((btn) => {
       btn.addEventListener("click", () => {
         if (state.quizSelected !== null) return;
         const picked = Number(btn.getAttribute("data-quiz-opt"));
         const current = state.quizQuestions[state.quizIndex];
         state.quizSelected = picked;
-        if (picked === current.answer) {
-          state.quizScore += 1;
-          playTone("correct");
-        } else {
-          playTone("wrong");
-        }
+        if (picked === current.answer) { state.quizScore += 1; playTone("correct"); }
+        else playTone("wrong");
         renderCurrentView();
       });
     });
-
     const nextBtn = document.getElementById("quiz-next-btn");
     if (nextBtn) {
       nextBtn.addEventListener("click", () => {
+        stopNarration(false);
         if (state.quizIndex + 1 < state.quizQuestions.length) {
           state.quizIndex += 1;
           state.quizSelected = null;
+          playTone("nav");
         } else {
           state.quizFinished = true;
           markProgress("kuis");
@@ -1904,32 +1420,21 @@
         renderCurrentView();
       });
     }
-
     const retryBtn = document.getElementById("quiz-retry-btn");
-    if (retryBtn) {
-      retryBtn.addEventListener("click", () => {
-        initQuiz(state.quizMode);
-        renderCurrentView();
-      });
-    }
-
-    const switchFinal = document.getElementById("quiz-switch-final");
-    if (switchFinal) {
-      switchFinal.addEventListener("click", () => {
-        initQuiz("final");
-        renderCurrentView();
-      });
-    }
-
+    if (retryBtn) retryBtn.addEventListener("click", () => { initQuiz(state.quizMode); renderCurrentView(); });
+    const swBtn = document.getElementById("quiz-switch-final");
+    if (swBtn) swBtn.addEventListener("click", () => { initQuiz("final"); renderCurrentView(); });
     document.querySelectorAll("[data-essay-toggle]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const idx = btn.getAttribute("data-essay-toggle");
-        state.essayOpen[idx] = !state.essayOpen[idx];
+        const i = btn.getAttribute("data-essay-toggle");
+        state.essayOpen[i] = !state.essayOpen[i];
+        playTone("step");
         renderCurrentView();
       });
     });
   }
 
+  // 7. RUANG DISKUSI
   function getDiscussionPosts() {
     return safeGetStorage(STORAGE_KEYS.discussions, []);
   }
@@ -1937,156 +1442,107 @@
   function renderDiscussionView() {
     const allPosts = getDiscussionPosts();
     const activePrompt = DATA.discussionPrompts.find((p) => p.id === state.discussionTopic) || DATA.discussionPrompts[0];
-
     const filtered = allPosts.filter((post) => {
-      const matchTopic = state.discussionFilter === "all" || post.topicId === state.discussionFilter;
+      const okTopic = state.discussionFilter === "all" || post.topicId === state.discussionFilter;
       const q = state.discussionSearch.trim().toLowerCase();
-      const matchSearch =
-        !q ||
-        post.author.toLowerCase().includes(q) ||
-        post.message.toLowerCase().includes(q) ||
-        post.topicTitle.toLowerCase().includes(q);
-      return matchTopic && matchSearch;
+      const okQ = !q || post.author.toLowerCase().includes(q) || post.message.toLowerCase().includes(q) || post.topicTitle.toLowerCase().includes(q);
+      return okTopic && okQ;
     });
 
     let feedHtml = "";
     if (state.discussionError) {
-      feedHtml = `
-        <div class="state-box" role="alert">
-          <h3>Penyimpanan Diskusi Bermasalah</h3>
-          <p>${escapeHtml(state.discussionError)}</p>
-          <button type="button" class="btn btn-secondary btn-small" id="disc-clear-err">Coba Muat Ulang</button>
-        </div>
-      `;
+      feedHtml = `<div class="state-box" role="alert"><h3>Penyimpanan Bermasalah</h3><p>${escapeHtml(state.discussionError)}</p><button type="button" class="btn btn-parchment btn-small" id="disc-clear-err">Coba Lagi</button></div>`;
     } else if (state.discussionLoading) {
-      feedHtml = `
-        <div class="state-box" role="status">
-          <h3>Menyimpan Tanggapanmu...</h3>
-          <p>Sedang menambahkan pendapatmu ke papan diskusi kelas.</p>
-        </div>
-      `;
+      feedHtml = `<div class="state-box" role="status"><h3>Menyimpan Tanggapanmu...</h3><p>Sebentar ya, pendapatmu sedang ditambahkan ke papan diskusi.</p></div>`;
     } else if (allPosts.length === 0) {
-      feedHtml = `
-        <div class="state-box">
-          <h3>Belum Ada Tanggapan di Papan Diskusi</h3>
-          <p>Papan diskusi kelas masih kosong karena belum ada siswa yang mengirim pendapat. Pilih topik pemantik di sebelah kiri, lalu tulis tanggapan pertamamu!</p>
-          <button type="button" class="btn btn-sky btn-small" id="disc-focus-form">Tulis Tanggapan Pertama</button>
-        </div>
-      `;
+      feedHtml = `<div class="state-box"><h3>Belum Ada Tanggapan di Papan Diskusi</h3><p>Ayo jadi yang pertama menulis ceritamu di formulir sebelah kiri!</p><button type="button" class="btn btn-sky btn-small" id="disc-focus-form">Tulis Tanggapan Pertama</button></div>`;
     } else if (filtered.length === 0) {
-      feedHtml = `
-        <div class="state-box">
-          <h3>Tidak Ada Tanggapan yang Cocok</h3>
-          <p>Belum ada kiriman untuk filter topik atau kata kunci tersebut. Tampilkan semua topik untuk melihat kiriman lain.</p>
-          <button type="button" class="btn btn-secondary btn-small" id="disc-reset-filter">Tampilkan Semua Topik</button>
-        </div>
-      `;
+      feedHtml = `<div class="state-box"><h3>Tidak Ada Tanggapan Cocok</h3><p>Coba tampilkan semua topik untuk melihat kiriman lain.</p><button type="button" class="btn btn-parchment btn-small" id="disc-reset-filter">Tampilkan Semua</button></div>`;
     } else {
-      feedHtml = `
-        <div class="post-list">
-          ${filtered
-            .map(
-              (post) => `
-                <article class="post-card">
-                  <div class="post-head">
-                    <div>
-                      <span class="post-author">${escapeHtml(post.author)}</span>
-                      <span class="tag tag-neutral" style="margin-left: 6px;">${escapeHtml(post.kelas)}</span>
-                      <div class="post-time">${escapeHtml(post.topicTitle)} | ${escapeHtml(post.time)}</div>
-                    </div>
-                    <span class="tag ${post.bab === "Bab 5" ? "tag-leaf" : "tag-brick"}">${escapeHtml(post.bab)}</span>
-                  </div>
-                  <p class="post-body">${escapeHtml(post.message)}</p>
-                  <div class="post-actions">
-                    <button type="button" class="btn btn-secondary btn-small" data-like-post="${post.id}">Setuju (${post.likes || 0})</button>
-                    <button type="button" class="btn btn-secondary btn-small" data-del-post="${post.id}">Hapus</button>
-                  </div>
-                </article>
-              `
-            )
-            .join("")}
-        </div>
-      `;
+      feedHtml = `<div class="post-list">${filtered
+        .map(
+          (post) => `
+            <article class="post-card">
+              <div class="post-head">
+                <div>
+                  <span class="post-author">${escapeHtml(post.author)}</span>
+                  <span class="tag tag-soft" style="margin-left:6px;">${escapeHtml(post.kelas)}</span>
+                  <div class="post-time">${escapeHtml(post.topicTitle)} | ${escapeHtml(post.time)}</div>
+                </div>
+                <span class="tag ${post.bab === "Bab 5" ? "tag-green" : "tag-brick"}">${escapeHtml(post.bab)}</span>
+              </div>
+              <p class="post-body">${escapeHtml(post.message)}</p>
+              <div class="post-actions">
+                <button type="button" class="btn btn-parchment btn-small" data-like-post="${post.id}">Setuju (${post.likes || 0})</button>
+                <button type="button" class="btn btn-parchment btn-small" data-del-post="${post.id}">Hapus</button>
+              </div>
+            </article>
+          `
+        )
+        .join("")}</div>`;
     }
 
     return `
-      ${renderSubpageHud("menu", "KEMBALI")}
-
-      <div style="display:flex; justify-content:space-between; align-items:flex-end; gap:16px; flex-wrap:wrap; margin-bottom: 18px;">
-        <div class="diskusi-banner" style="margin-bottom: 0;">
-          <h1 class="sr-only">Ruang Diskusi IPAS Kelas III</h1>
-          <span class="diskusi-block" aria-hidden="true">RUANG</span>
-          <span class="diskusi-block diskusi-block--offset" aria-hidden="true">DISKUSI</span>
-        </div>
-        <button type="button" class="btn btn-brick" id="copy-disc-btn">Salin Rekap Diskusi</button>
-      </div>
+      ${renderHud(true, "menu", "MENU")}
+      ${renderHeaderSign("RUANG DISKUSI", "Ceritakan pendapatmu bersama teman sekelas!")}
 
       <p class="form-success" id="disc-copy-status" role="status" hidden></p>
 
       <div class="discussion-layout">
-        <section class="paper-card paper-card--blue" aria-labelledby="compose-disc-title">
-          <h2 id="compose-disc-title">Pilih Topik &amp; Kirim Tanggapan</h2>
-          <div class="prompt-picker" role="group" aria-label="Pilih pertanyaan pemantik diskusi">
-            ${DATA.discussionPrompts
-              .map(
-                (p) => `
-                  <button type="button" class="prompt-option ${state.discussionTopic === p.id ? "is-active" : ""}" data-disc-prompt="${p.id}">
-                    <span class="tag ${p.bab === "Bab 5" ? "tag-leaf" : "tag-brick"}">${escapeHtml(p.bab)}</span>
-                    <strong>${escapeHtml(p.title)}</strong>
-                  </button>
-                `
-              )
-              .join("")}
-          </div>
-
-          <div class="info-box info-box--sky" style="margin-bottom: 16px;">
-            <h4>Pertanyaan Pemantik Terpilih</h4>
-            <p style="margin-bottom: 0;">${escapeHtml(activePrompt.prompt)}</p>
-          </div>
-
-          <form id="discussion-form" novalidate>
-            <div class="form-grid-2">
-              <label class="field-group">
-                <span class="field-label">Nama Siswa</span>
-                <input type="text" id="disc-author" class="field-input" placeholder="Tulis namamu" required>
-              </label>
-              <label class="field-group">
-                <span class="field-label">Kelas</span>
-                <input type="text" id="disc-kelas" class="field-input" value="Kelas III" placeholder="Contoh: Kelas III A">
-              </label>
+        <section class="wood-board" aria-labelledby="compose-disc-title">
+          <div class="parchment-inner">
+            <h2 id="compose-disc-title">1. Pilih Topik</h2>
+            <div class="prompt-picker" role="group" aria-label="Pilih topik diskusi">
+              ${DATA.discussionPrompts
+                .map(
+                  (p) => `
+                    <button type="button" class="prompt-option ${state.discussionTopic === p.id ? "is-active" : ""}" data-disc-prompt="${p.id}">
+                      <span class="tag ${p.bab === "Bab 5" ? "tag-green" : "tag-brick"}">${escapeHtml(p.bab)}</span>
+                      <strong>${escapeHtml(p.title)}</strong>
+                    </button>
+                  `
+                )
+                .join("")}
             </div>
-            <label class="field-group">
-              <span class="field-label">Pendapat atau Jawabanmu</span>
-              <textarea id="disc-message" class="field-textarea" placeholder="Tulis jawaban atau ceritamu di sini..." required></textarea>
-            </label>
-            <p class="form-error" id="disc-form-error" role="alert" hidden></p>
-            <button type="submit" class="btn btn-sky" ${state.discussionLoading ? "disabled" : ""}>
-              ${state.discussionLoading ? "Menyimpan..." : "Kirim ke Papan Diskusi"}
-            </button>
-          </form>
+
+            <div class="info-box" style="margin-bottom: 14px;">
+              <h4>Pertanyaan Diskusi</h4>
+              <p style="margin:0;">${escapeHtml(activePrompt.prompt)}</p>
+            </div>
+
+            <form id="discussion-form" novalidate>
+              <div class="form-grid-2">
+                <label class="field-group"><span class="field-label">Namamu</span><input type="text" id="disc-author" class="field-input" placeholder="Tulis namamu" required></label>
+                <label class="field-group"><span class="field-label">Kelas</span><input type="text" id="disc-kelas" class="field-input" value="Kelas III" placeholder="Kelas III"></label>
+              </div>
+              <label class="field-group"><span class="field-label">Cerita / Pendapatmu</span><textarea id="disc-message" class="field-textarea" placeholder="Tulis jawabanmu di sini..." required></textarea></label>
+              <p class="form-error" id="disc-form-error" role="alert" hidden></p>
+              <button type="submit" class="btn btn-sky" ${state.discussionLoading ? "disabled" : ""}>${state.discussionLoading ? "Menyimpan..." : "Kirim Tanggapan"}</button>
+            </form>
+          </div>
         </section>
 
-        <section class="paper-card paper-card--blue" aria-labelledby="feed-disc-title">
-          <h2 id="feed-disc-title">Papan Tanggapan (${allPosts.length})</h2>
-          <div class="form-grid-2" style="margin-bottom: 14px;">
-            <label class="field-group" style="margin-bottom: 0;">
-              <span class="field-label">Filter Topik</span>
-              <select id="disc-filter-select" class="field-select">
-                <option value="all" ${state.discussionFilter === "all" ? "selected" : ""}>Semua Topik</option>
-                ${DATA.discussionPrompts
-                  .map(
-                    (p) =>
-                      `<option value="${p.id}" ${state.discussionFilter === p.id ? "selected" : ""}>${escapeHtml(p.bab)}: ${escapeHtml(p.title)}</option>`
-                  )
-                  .join("")}
-              </select>
-            </label>
-            <label class="field-group" style="margin-bottom: 0;">
-              <span class="field-label">Cari Kata Kunci</span>
-              <input type="search" id="disc-search-input" class="field-input" value="${escapeHtml(state.discussionSearch)}" placeholder="Cari nama atau isi...">
-            </label>
+        <section class="wood-board" aria-labelledby="feed-disc-title">
+          <div class="parchment-inner">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+              <h2 id="feed-disc-title" style="margin:0;">Papan Tanggapan (${allPosts.length})</h2>
+              <button type="button" class="btn btn-brick btn-small" id="copy-disc-btn">Salin Rekap</button>
+            </div>
+            <div class="form-grid-2" style="margin-bottom: 12px;">
+              <label class="field-group" style="margin-bottom:0;">
+                <span class="field-label">Filter Topik</span>
+                <select id="disc-filter-select" class="field-select">
+                  <option value="all" ${state.discussionFilter === "all" ? "selected" : ""}>Semua Topik</option>
+                  ${DATA.discussionPrompts.map((p) => `<option value="${p.id}" ${state.discussionFilter === p.id ? "selected" : ""}>${escapeHtml(p.bab)}: ${escapeHtml(p.title)}</option>`).join("")}
+                </select>
+              </label>
+              <label class="field-group" style="margin-bottom:0;">
+                <span class="field-label">Cari</span>
+                <input type="search" id="disc-search-input" class="field-input" value="${escapeHtml(state.discussionSearch)}" placeholder="Cari nama atau isi...">
+              </label>
+            </div>
+            ${feedHtml}
           </div>
-          ${feedHtml}
         </section>
       </div>
     `;
@@ -2095,56 +1551,28 @@
   function bindDiscussionEvents() {
     document.querySelectorAll("[data-disc-prompt]").forEach((btn) => {
       btn.addEventListener("click", () => {
+        playTone("step");
         state.discussionTopic = btn.getAttribute("data-disc-prompt");
         renderCurrentView();
       });
     });
-
     const filterSel = document.getElementById("disc-filter-select");
-    if (filterSel) {
-      filterSel.addEventListener("change", () => {
-        state.discussionFilter = filterSel.value;
-        renderCurrentView();
-      });
-    }
-
+    if (filterSel) filterSel.addEventListener("change", () => { state.discussionFilter = filterSel.value; renderCurrentView(); });
     const searchInput = document.getElementById("disc-search-input");
     if (searchInput) {
       searchInput.addEventListener("input", () => {
         state.discussionSearch = searchInput.value;
         renderCurrentView();
-        const restored = document.getElementById("disc-search-input");
-        if (restored) {
-          restored.focus();
-          restored.setSelectionRange(restored.value.length, restored.value.length);
-        }
+        const r = document.getElementById("disc-search-input");
+        if (r) { r.focus(); r.setSelectionRange(r.value.length, r.value.length); }
       });
     }
-
     const focusBtn = document.getElementById("disc-focus-form");
-    if (focusBtn) {
-      focusBtn.addEventListener("click", () => {
-        const input = document.getElementById("disc-author");
-        if (input) input.focus();
-      });
-    }
-
+    if (focusBtn) focusBtn.addEventListener("click", () => { const i = document.getElementById("disc-author"); if (i) i.focus(); });
     const resetBtn = document.getElementById("disc-reset-filter");
-    if (resetBtn) {
-      resetBtn.addEventListener("click", () => {
-        state.discussionFilter = "all";
-        state.discussionSearch = "";
-        renderCurrentView();
-      });
-    }
-
+    if (resetBtn) resetBtn.addEventListener("click", () => { state.discussionFilter = "all"; state.discussionSearch = ""; renderCurrentView(); });
     const clearErr = document.getElementById("disc-clear-err");
-    if (clearErr) {
-      clearErr.addEventListener("click", () => {
-        state.discussionError = "";
-        renderCurrentView();
-      });
-    }
+    if (clearErr) clearErr.addEventListener("click", () => { state.discussionError = ""; renderCurrentView(); });
 
     const form = document.getElementById("discussion-form");
     if (form) {
@@ -2154,100 +1582,60 @@
         const kelas = document.getElementById("disc-kelas").value.trim() || "Kelas III";
         const message = document.getElementById("disc-message").value.trim();
         const errEl = document.getElementById("disc-form-error");
-
-        if (author.length < 2) {
-          errEl.textContent = "Tuliskan namamu (minimal 2 huruf) sebelum mengirim tanggapan.";
-          errEl.hidden = false;
-          return;
-        }
-        if (message.length < 8) {
-          errEl.textContent = "Tuliskan tanggapanmu minimal 8 huruf agar jelas dibaca teman sekelas.";
-          errEl.hidden = false;
-          return;
-        }
-
+        if (author.length < 2) { errEl.textContent = "Tulis namamu minimal 2 huruf dulu ya."; errEl.hidden = false; return; }
+        if (message.length < 8) { errEl.textContent = "Tulis ceritamu minimal 8 huruf agar jelas dibaca."; errEl.hidden = false; return; }
         errEl.hidden = true;
         const promptObj = DATA.discussionPrompts.find((p) => p.id === state.discussionTopic) || DATA.discussionPrompts[0];
         state.discussionLoading = true;
         renderCurrentView();
-
         window.setTimeout(() => {
           const posts = getDiscussionPosts();
-          const now = new Date();
-          const timeLabel = now.toLocaleString("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
-          posts.unshift({
-            id: `post-${Date.now()}`,
-            topicId: promptObj.id,
-            topicTitle: promptObj.title,
-            bab: promptObj.bab,
-            author,
-            kelas,
-            message,
-            time: timeLabel,
-            likes: 0
-          });
+          const timeLabel = new Date().toLocaleString("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+          posts.unshift({ id: `post-${Date.now()}`, topicId: promptObj.id, topicTitle: promptObj.title, bab: promptObj.bab, author, kelas, message, time: timeLabel, likes: 0 });
           const saved = safeSetStorage(STORAGE_KEYS.discussions, posts);
           state.discussionLoading = false;
-          if (!saved) {
-            state.discussionError = "Browser tidak mengizinkan penyimpanan lokal. Aktifkan penyimpanan browser lalu coba lagi.";
-          } else {
-            state.discussionError = "";
-            playTone("correct");
-          }
+          state.discussionError = saved ? "" : "Browser membatasi penyimpanan lokal.";
+          if (saved) playTone("correct");
           renderCurrentView();
-        }, 220);
+        }, 200);
       });
     }
-
     document.querySelectorAll("[data-like-post]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const id = btn.getAttribute("data-like-post");
-        const posts = getDiscussionPosts().map((p) => (p.id === id ? { ...p, likes: (p.likes || 0) + 1 } : p));
-        safeSetStorage(STORAGE_KEYS.discussions, posts);
+        safeSetStorage(STORAGE_KEYS.discussions, getDiscussionPosts().map((p) => (p.id === id ? { ...p, likes: (p.likes || 0) + 1 } : p)));
         playTone("step");
         renderCurrentView();
       });
     });
-
     document.querySelectorAll("[data-del-post]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const id = btn.getAttribute("data-del-post");
-        const posts = getDiscussionPosts().filter((p) => p.id !== id);
-        safeSetStorage(STORAGE_KEYS.discussions, posts);
+        safeSetStorage(STORAGE_KEYS.discussions, getDiscussionPosts().filter((p) => p.id !== id));
         renderCurrentView();
       });
     });
-
     const copyBtn = document.getElementById("copy-disc-btn");
     if (copyBtn) {
       copyBtn.addEventListener("click", async () => {
         const posts = getDiscussionPosts();
         const statusEl = document.getElementById("disc-copy-status");
-        if (posts.length === 0) {
-          statusEl.textContent = "Belum ada tanggapan untuk disalin. Kirim minimal satu tanggapan terlebih dahulu.";
-          statusEl.hidden = false;
-          return;
-        }
-        const summary = posts
-          .map((p, idx) => `${idx + 1}. [${p.bab} - ${p.topicTitle}] ${p.author} (${p.kelas}): ${p.message}`)
-          .join("\n");
-        try {
-          await navigator.clipboard.writeText(summary);
-          statusEl.textContent = `Berhasil menyalin ${posts.length} tanggapan diskusi ke papan klip.`;
-        } catch {
-          statusEl.textContent = "Gagal menyalin otomatis. Kamu dapat menandai dan menyalin teks langsung dari papan tanggapan.";
-        }
+        if (posts.length === 0) { statusEl.textContent = "Belum ada tanggapan untuk disalin."; statusEl.hidden = false; return; }
+        const text = posts.map((p, i) => `${i + 1}. [${p.bab} - ${p.topicTitle}] ${p.author} (${p.kelas}): ${p.message}`).join("\n");
+        try { await navigator.clipboard.writeText(text); statusEl.textContent = `Berhasil menyalin ${posts.length} tanggapan.`; }
+        catch { statusEl.textContent = "Salin manual langsung dari papan tanggapan."; }
         statusEl.hidden = false;
       });
     }
   }
 
+  // 8. GAMES (4 Misi Interaktif)
   function initMapMission(idx) {
-    const mission = DATA.games.mapMissions[idx] || DATA.games.mapMissions[0];
+    const m = DATA.games.mapMissions[idx] || DATA.games.mapMissions[0];
     state.mapMissionIdx = idx;
-    state.mapPos = { r: mission.start.r, c: mission.start.c };
+    state.mapPos = { r: m.start.r, c: m.start.c };
     state.mapSteps = 0;
-    state.mapMsg = "Gunakan tombol arah Utara, Selatan, Timur, Barat (atau tombol panah pada keyboard) untuk melangkah.";
+    state.mapMsg = "Tekan Utara, Selatan, Timur, Barat (atau panah keyboard) untuk melangkah.";
     state.mapDone = false;
   }
 
@@ -2255,29 +1643,19 @@
     if (state.mapDone) return;
     const nr = state.mapPos.r + dr;
     const nc = state.mapPos.c + dc;
-    if (nr < 0 || nr > 4 || nc < 0 || nc > 4) {
-      state.mapMsg = `Sudah di tepi peta sebelah ${dirName}. Pilih arah yang lain.`;
-      playTone("wrong");
-      renderCurrentView();
-      return;
-    }
+    if (nr < 0 || nr > 4 || nc < 0 || nc > 4) { state.mapMsg = `Tepi peta sebelah ${dirName}. Pilih arah lain.`; playTone("wrong"); renderCurrentView(); return; }
     const cell = DATA.games.mapGrid[nr][nc];
-    if (cell.type === "water") {
-      state.mapMsg = `Arah ${dirName} ada Sungai! Cari petak Jembatan untuk menyeberang dengan aman.`;
-      playTone("wrong");
-      renderCurrentView();
-      return;
-    }
+    if (cell.type === "water") { state.mapMsg = `Ada Sungai di arah ${dirName}! Lewati petak Jembatan.`; playTone("wrong"); renderCurrentView(); return; }
     state.mapPos = { r: nr, c: nc };
     state.mapSteps += 1;
-    const mission = DATA.games.mapMissions[state.mapMissionIdx];
-    if (nr === mission.goal.r && nc === mission.goal.c) {
+    const m = DATA.games.mapMissions[state.mapMissionIdx];
+    if (nr === m.goal.r && nc === m.goal.c) {
       state.mapDone = true;
-      state.mapMsg = `Berhasil! Kamu sampai di ${cell.label} dalam ${state.mapSteps} langkah!`;
+      state.mapMsg = `Hore! Sampai di ${cell.label} dalam ${state.mapSteps} langkah!`;
       markProgress("gameMap");
       playTone("win");
     } else {
-      state.mapMsg = `Bergerak ke ${dirName} menuju ${cell.label}.`;
+      state.mapMsg = `Ke ${dirName} menuju ${cell.label}.`;
       playTone("step");
     }
     renderCurrentView();
@@ -2285,7 +1663,6 @@
 
   function resetLadderGame() {
     const base = [...DATA.games.wilayahOrder];
-    // Susunan awal diacak agar berbeda dari kunci jawaban.
     state.ladderItems = [base[2], base[5], base[0], base[4], base[1], base[3]];
     state.ladderChecked = false;
     state.ladderScore = 0;
@@ -2293,52 +1670,32 @@
 
   function renderGamesView() {
     let boardHtml = "";
-
     if (state.gameTab === "map") {
-      const mission = DATA.games.mapMissions[state.mapMissionIdx];
+      const m = DATA.games.mapMissions[state.mapMissionIdx];
       boardHtml = `
         <div class="map-game-layout">
           <div>
-            <div class="map-compass-legend">
-              <span>Utara = Atas | Selatan = Bawah</span>
-              <span>Barat = Kiri | Timur = Kanan</span>
-            </div>
-            <div class="map-grid" role="grid" aria-label="Peta denah lingkungan 5 kali 5">
+            <div class="map-compass-legend"><span>Utara = Atas | Selatan = Bawah</span><span>Barat = Kiri | Timur = Kanan</span></div>
+            <div class="map-grid" role="grid" aria-label="Peta lingkungan 5 kali 5">
               ${DATA.games.mapGrid
                 .map((row, r) =>
                   row
                     .map((cell, c) => {
-                      const isPlayer = state.mapPos.r === r && state.mapPos.c === c;
-                      const isGoal = mission.goal.r === r && mission.goal.c === c;
-                      const classes = [
-                        "map-cell",
-                        cell.type === "water" ? "is-water" : "",
-                        cell.type === "bridge" ? "is-bridge" : "",
-                        isGoal ? "is-goal" : "",
-                        isPlayer ? "is-player" : ""
-                      ].join(" ");
-                      return `
-                        <div class="${classes}" role="gridcell">
-                          <span>${escapeHtml(cell.label)}</span>
-                          ${isPlayer ? `<span class="player-token">Bolang</span>` : ""}
-                          ${isGoal && !isPlayer ? `<span class="tag tag-leaf" style="font-size:0.62rem;padding:1px 5px;margin-top:2px;">Tujuan</span>` : ""}
-                        </div>
-                      `;
+                      const isP = state.mapPos.r === r && state.mapPos.c === c;
+                      const isG = m.goal.r === r && m.goal.c === c;
+                      const cls = ["map-cell", cell.type === "water" ? "is-water" : "", cell.type === "bridge" ? "is-bridge" : "", isG ? "is-goal" : "", isP ? "is-player" : ""].join(" ");
+                      return `<div class="${cls}" role="gridcell"><span>${escapeHtml(cell.label)}</span>${isP ? `<span class="player-token">Bolang</span>` : ""}${isG && !isP ? `<span class="tag tag-green" style="font-size:0.62rem;padding:1px 5px;margin-top:2px;">Tujuan</span>` : ""}</div>`;
                     })
                     .join("")
                 )
                 .join("")}
             </div>
           </div>
-
           <div>
-            <span class="tag tag-leaf" style="margin-bottom: 8px;">Game Bab 5 | Misi ${state.mapMissionIdx + 1} dari ${DATA.games.mapMissions.length}</span>
-            <h2>${escapeHtml(mission.title)}</h2>
-            <p>${escapeHtml(mission.brief)}</p>
-            <div class="info-box" style="margin-bottom: 12px;" role="status">
-              <strong>Status Langkah (${state.mapSteps}):</strong> ${escapeHtml(state.mapMsg)}
-            </div>
-
+            <span class="tag tag-green" style="margin-bottom:6px;">Bab 5 | Misi ${state.mapMissionIdx + 1}/3</span>
+            <h2>${escapeHtml(m.title)}</h2>
+            <p>${escapeHtml(m.brief)}</p>
+            <div class="info-box" role="status"><strong>Status Langkah (${state.mapSteps}):</strong> ${escapeHtml(state.mapMsg)}</div>
             <div class="dpad" aria-label="Kontrol arah mata angin">
               <button type="button" class="dpad-btn dpad-u" data-move="U" aria-label="Gerak ke Utara">Utara</button>
               <button type="button" class="dpad-btn dpad-b" data-move="B" aria-label="Gerak ke Barat">Barat</button>
@@ -2346,10 +1703,9 @@
               <button type="button" class="dpad-btn dpad-t" data-move="T" aria-label="Gerak ke Timur">Timur</button>
               <button type="button" class="dpad-btn dpad-s" data-move="S" aria-label="Gerak ke Selatan">Selatan</button>
             </div>
-
-            <div class="cover-actions" style="margin-bottom: 0;">
-              <button type="button" class="btn btn-secondary btn-small" id="map-reset-btn">Ulangi Misi</button>
-              <button type="button" class="btn btn-brick btn-small" id="map-next-btn">Ganti Misi (${((state.mapMissionIdx + 1) % DATA.games.mapMissions.length) + 1}/${DATA.games.mapMissions.length})</button>
+            <div class="hud-group">
+              <button type="button" class="btn btn-parchment btn-small" id="map-reset-btn">Ulangi</button>
+              <button type="button" class="btn btn-green btn-small" id="map-next-btn">Ganti Misi (${((state.mapMissionIdx + 1) % 3) + 1}/3)</button>
             </div>
           </div>
         </div>
@@ -2357,115 +1713,56 @@
     } else if (state.gameTab === "sort") {
       const total = DATA.games.kenampakanCards.length;
       const card = DATA.games.kenampakanCards[state.sortIndex];
+      const artKey = card.kategori === "daratan" ? "mountain" : card.kategori === "perairan" ? "water" : "bridge";
       boardHtml = state.sortDone
-        ? `
-          <div class="result-banner">
-            <div class="result-score-ring">
-              <span class="result-score-num">${state.sortScore}/${total}</span>
-              <small>Benar</small>
-            </div>
-            <div>
-              <span class="tag tag-leaf" style="margin-bottom: 8px;">Game Bab 5 Selesai</span>
-              <h2>Pilah Kenampakan Alam &amp; Buatan Selesai!</h2>
-              <p>Kamu berhasil memilah <strong>${state.sortScore} dari ${total}</strong> kenampakan dengan tepat.</p>
-              <button type="button" class="btn btn-brick" id="sort-replay-btn">Mainkan Lagi</button>
-            </div>
-          </div>
-        `
+        ? `<div class="result-banner"><div class="result-score-ring"><span class="result-score-num">${state.sortScore}/${total}</span><small>Benar</small></div><div><h2>Pilah Kenampakan Selesai!</h2><p>Skor: <strong>${state.sortScore} dari ${total}</strong>.</p><button type="button" class="btn btn-green btn-small" id="sort-replay-btn">Mainkan Lagi</button></div></div>`
         : `
-          <div>
-            <div class="quiz-meta">
-              <span>Kartu ${state.sortIndex + 1} dari ${total}</span>
-              <span>Skor: ${state.sortScore}</span>
-            </div>
-            <div class="sort-card-box">
-              <span class="tag tag-leaf" style="margin-bottom: 6px;">Termasuk kategori manakah ini?</span>
-              <div class="sort-card-title">${escapeHtml(card.nama)}</div>
-              <p style="margin: 0; color: var(--ink-secondary); font-size: 0.9rem;">Pilih kategori di bawah (atau tekan tombol angka 1, 2, 3 pada keyboard).</p>
-            </div>
-
-            <div class="sort-bins">
-              <button type="button" class="sort-bin-btn" data-sort-pick="daratan" ${state.sortFeedback ? "disabled" : ""}>
-                <span>1. Alam: Daratan</span>
-                <span class="sort-bin-sub">Gunung, bukit, pantai...</span>
-              </button>
-              <button type="button" class="sort-bin-btn" data-sort-pick="perairan" ${state.sortFeedback ? "disabled" : ""}>
-                <span>2. Alam: Perairan</span>
-                <span class="sort-bin-sub">Sungai, danau, laut...</span>
-              </button>
-              <button type="button" class="sort-bin-btn" data-sort-pick="buatan" ${state.sortFeedback ? "disabled" : ""}>
-                <span>3. Kenampakan Buatan</span>
-                <span class="sort-bin-sub">Dibuat oleh manusia</span>
-              </button>
-            </div>
-
-            ${
-              state.sortFeedback
-                ? `
-                  <div class="feedback-box ${state.sortFeedback.ok ? "is-correct" : "is-wrong"}" role="status">
-                    <strong>${state.sortFeedback.ok ? "Tepat sekali!" : "Belum tepat."}</strong> ${escapeHtml(state.sortFeedback.text)}
-                  </div>
-                  <div class="quiz-footer">
-                    <span></span>
-                    <button type="button" class="btn btn-brick" id="sort-next-btn">${state.sortIndex + 1 < total ? "Kartu Berikutnya" : "Lihat Skor"}</button>
-                  </div>
-                `
-                : ""
-            }
+          <div class="quiz-meta"><span>Kartu ${state.sortIndex + 1} dari ${total}</span><span>Skor: ${state.sortScore}</span></div>
+          <div class="sort-card-box">
+            ${cartoonArt(artKey, 66)}
+            <div class="sort-card-title">${escapeHtml(card.nama)}</div>
+            <p style="margin:0; font-size:0.88rem; color:var(--ink-secondary);">Termasuk kategori mana? (Bisa tekan 1, 2, atau 3)</p>
           </div>
+          <div class="sort-bins">
+            <button type="button" class="sort-bin-btn" data-sort-pick="daratan" ${state.sortFeedback ? "disabled" : ""}><span>1. Alam: Daratan</span><span class="sort-bin-sub">Gunung, bukit, pantai</span></button>
+            <button type="button" class="sort-bin-btn" data-sort-pick="perairan" ${state.sortFeedback ? "disabled" : ""}><span>2. Alam: Perairan</span><span class="sort-bin-sub">Sungai, danau, laut</span></button>
+            <button type="button" class="sort-bin-btn" data-sort-pick="buatan" ${state.sortFeedback ? "disabled" : ""}><span>3. Buatan Manusia</span><span class="sort-bin-sub">Jembatan, waduk, jalan</span></button>
+          </div>
+          ${
+            state.sortFeedback
+              ? `<div class="feedback-box ${state.sortFeedback.ok ? "is-correct" : "is-wrong"}" role="status"><strong>${state.sortFeedback.ok ? "Tepat sekali!" : "Belum tepat."}</strong> ${escapeHtml(state.sortFeedback.text)}</div>
+                 <div class="quiz-footer"><span></span><button type="button" class="btn btn-green" id="sort-next-btn">${state.sortIndex + 1 < total ? "Kartu Berikutnya" : "Lihat Skor"}</button></div>`
+              : ""
+          }
         `;
     } else if (state.gameTab === "ladder") {
       boardHtml = `
-        <div>
-          <span class="tag tag-brick" style="margin-bottom: 8px;">Game Bab 6 | Susun Wilayah</span>
-          <h2>Susun Urutan Wilayah dari Terbesar ke Terkecil!</h2>
-          <p>Gunakan tombol <strong>Naik</strong> dan <strong>Turun</strong> untuk menyusun urutan wilayah pemerintahan dari nomor 1 (terbesar) hingga nomor 6 (terkecil).</p>
-
-          <div class="ladder-list">
-            ${state.ladderItems
-              .map((item, idx) => {
-                const expectedIdx = DATA.games.wilayahOrder.findIndex((w) => w.id === item.id);
-                const isRight = expectedIdx === idx;
-                const rowCls = state.ladderChecked ? (isRight ? "is-correct" : "is-wrong") : "";
-                return `
-                  <div class="ladder-row ${rowCls}">
-                    <div class="ladder-left">
-                      <span class="ladder-rank">${idx + 1}</span>
-                      <div>
-                        <strong>${escapeHtml(item.nama)}</strong>
-                        <div style="font-size: 0.84rem; color: var(--ink-secondary);">${escapeHtml(item.pemimpin)} ${
-                          state.ladderChecked ? (isRight ? "| Urutan Tepat" : `| Seharusnya nomor ${expectedIdx + 1}`) : ""
-                        }</div>
-                      </div>
-                    </div>
-                    <div class="ladder-controls">
-                      <button type="button" class="ladder-move" data-ladder-up="${idx}" ${idx === 0 ? "disabled" : ""} aria-label="Pindahkan ${escapeHtml(item.nama)} ke atas">Naik</button>
-                      <button type="button" class="ladder-move" data-ladder-down="${idx}" ${idx === state.ladderItems.length - 1 ? "disabled" : ""} aria-label="Pindahkan ${escapeHtml(item.nama)} ke bawah">Turun</button>
-                    </div>
+        <h2>Susun dari Terbesar (1) ke Terkecil (6)</h2>
+        <div class="ladder-list">
+          ${state.ladderItems
+            .map((item, idx) => {
+              const exp = DATA.games.wilayahOrder.findIndex((w) => w.id === item.id);
+              const ok = exp === idx;
+              const cls = state.ladderChecked ? (ok ? "is-correct" : "is-wrong") : "";
+              return `
+                <div class="ladder-row ${cls}">
+                  <div class="ladder-left">
+                    <span class="ladder-rank">${idx + 1}</span>
+                    <div><strong>${escapeHtml(item.nama)}</strong><div style="font-size:0.82rem; color:var(--ink-secondary);">${escapeHtml(item.pemimpin)} ${state.ladderChecked ? (ok ? "| Tepat" : `| Seharusnya no. ${exp + 1}`) : ""}</div></div>
                   </div>
-                `;
-              })
-              .join("")}
-          </div>
-
-          ${
-            state.ladderChecked
-              ? `
-                <div class="feedback-box ${state.ladderScore === 6 ? "is-correct" : "is-wrong"}" role="status">
-                  ${
-                    state.ladderScore === 6
-                      ? "<strong>Sempurna (6/6)!</strong> Urutan wilayahmu dari Provinsi sampai RT sudah tepat semua."
-                      : `<strong>Skor sementara: ${state.ladderScore} dari 6 tepat.</strong> Perbaiki baris yang ditandai lalu periksa lagi!`
-                  }
+                  <div class="ladder-controls">
+                    <button type="button" class="ladder-move" data-ladder-up="${idx}" ${idx === 0 ? "disabled" : ""} aria-label="Pindah ${escapeHtml(item.nama)} ke atas">Naik</button>
+                    <button type="button" class="ladder-move" data-ladder-down="${idx}" ${idx === 5 ? "disabled" : ""} aria-label="Pindah ${escapeHtml(item.nama)} ke bawah">Turun</button>
+                  </div>
                 </div>
-              `
-              : ""
-          }
-
-          <div class="cover-actions" style="margin-top: 16px; margin-bottom: 0;">
-            <button type="button" class="btn btn-brick" id="ladder-check-btn">Periksa Urutan</button>
-            <button type="button" class="btn btn-secondary" id="ladder-reset-btn">Acak Ulang</button>
-          </div>
+              `;
+            })
+            .join("")}
+        </div>
+        ${state.ladderChecked ? `<div class="feedback-box ${state.ladderScore === 6 ? "is-correct" : "is-wrong"}" role="status">${state.ladderScore === 6 ? "<strong>Sempurna (6/6)!</strong> Semua urutan tepat!" : `<strong>Skor sementara: ${state.ladderScore}/6 tepat.</strong> Coba perbaiki yang merah!`}</div>` : ""}
+        <div class="hud-group" style="margin-top: 14px;">
+          <button type="button" class="btn btn-green" id="ladder-check-btn">Periksa Urutan</button>
+          <button type="button" class="btn btn-parchment btn-small" id="ladder-reset-btn">Acak Ulang</button>
         </div>
       `;
     } else {
@@ -2473,210 +1770,115 @@
       const item = DATA.games.roleCases[state.roleIndex];
       const answered = state.roleSelected !== null;
       boardHtml = state.roleDone
-        ? `
-          <div class="result-banner">
-            <div class="result-score-ring">
-              <span class="result-score-num">${state.roleScore}/${total}</span>
-              <small>Tepat</small>
-            </div>
-            <div>
-              <span class="tag tag-brick" style="margin-bottom: 8px;">Game Bab 6 Selesai</span>
-              <h2>Misi Siapa yang Bertugas Selesai!</h2>
-              <p>Kamu mencocokkan <strong>${state.roleScore} dari ${total}</strong> situasi masyarakat dengan pemimpin yang tepat.</p>
-              <button type="button" class="btn btn-brick" id="role-replay-btn">Mainkan Lagi</button>
-            </div>
-          </div>
-        `
+        ? `<div class="result-banner"><div class="result-score-ring"><span class="result-score-num">${state.roleScore}/${total}</span><small>Tepat</small></div><div><h2>Siapa yang Bertugas Selesai!</h2><p>Kamu tepat pada <strong>${state.roleScore} dari ${total}</strong> situasi.</p><button type="button" class="btn btn-green btn-small" id="role-replay-btn">Mainkan Lagi</button></div></div>`
         : `
-          <div>
-            <div class="quiz-meta">
-              <span>Situasi ${state.roleIndex + 1} dari ${total}</span>
-              <span>Skor: ${state.roleScore}</span>
-            </div>
-            <div class="info-box info-box--brick" style="margin-bottom: 16px;">
-              <h4>Situasi di Masyarakat</h4>
-              <p style="font-size: 1.03rem; margin-bottom: 0;">${escapeHtml(item.kasus)}</p>
-            </div>
-            <p style="font-weight: 600;">Siapakah pemimpin yang paling tepat bertugas menangani situasi tersebut?</p>
-            <div class="option-list">
-              ${item.pilihan
-                .map((opt, idx) => {
-                  let cls = "";
-                  if (answered) {
-                    if (idx === item.answer) cls = "is-correct";
-                    else if (idx === state.roleSelected) cls = "is-wrong";
-                  }
-                  return `
-                    <button type="button" class="option-btn ${cls}" data-role-opt="${idx}" ${answered ? "disabled" : ""}>
-                      <span class="option-letter">${idx + 1}</span>
-                      <span>${escapeHtml(opt)}</span>
-                    </button>
-                  `;
-                })
-                .join("")}
-            </div>
-            ${
-              answered
-                ? `
-                  <div class="feedback-box ${state.roleSelected === item.answer ? "is-correct" : "is-wrong"}" role="status">
-                    <strong>${state.roleSelected === item.answer ? "Tepat!" : "Belum Tepat."}</strong> ${escapeHtml(item.explain)}
-                  </div>
-                  <div class="quiz-footer">
-                    <span></span>
-                    <button type="button" class="btn btn-brick" id="role-next-btn">${state.roleIndex + 1 < total ? "Situasi Berikutnya" : "Lihat Skor Akhir"}</button>
-                  </div>
-                `
-                : ""
-            }
+          <div class="quiz-meta"><span>Situasi ${state.roleIndex + 1} dari ${total}</span><span>Skor: ${state.roleScore}</span></div>
+          <div class="info-box" style="margin-bottom: 14px;"><h4>Kasus di Masyarakat</h4><p style="margin:0; font-size:1rem;">${escapeHtml(item.kasus)}</p></div>
+          <div class="option-list">
+            ${item.pilihan
+              .map((opt, idx) => {
+                let cls = "";
+                if (answered) {
+                  if (idx === item.answer) cls = "is-correct";
+                  else if (idx === state.roleSelected) cls = "is-wrong";
+                }
+                return `<button type="button" class="option-btn ${cls}" data-role-opt="${idx}" ${answered ? "disabled" : ""}><span class="option-letter">${idx + 1}</span><span>${escapeHtml(opt)}</span></button>`;
+              })
+              .join("")}
           </div>
+          ${
+            answered
+              ? `<div class="feedback-box ${state.roleSelected === item.answer ? "is-correct" : "is-wrong"}" role="status"><strong>${state.roleSelected === item.answer ? "Tepat!" : "Belum Tepat."}</strong> ${escapeHtml(item.explain)}</div>
+                 <div class="quiz-footer"><span></span><button type="button" class="btn btn-green" id="role-next-btn">${state.roleIndex + 1 < total ? "Situasi Berikutnya" : "Lihat Skor"}</button></div>`
+              : ""
+          }
         `;
     }
 
     return `
-      ${renderBuntingSvg()}
-      ${renderSubpageHud("menu", "KEMBALI")}
+      ${renderHud(true, "menu", "MENU")}
+      ${renderHeaderSign("GAMES SERU BOLANG", "4 Misi Bermain Sambil Belajar!")}
 
-      <div class="wood-sign-wrap">
-        <div class="wood-sign">
-          <h1>GAMES EDUKASI</h1>
-          <p class="wood-sign-sub">4 Misi Permainan Petualangan Bolang (Bab 5 &amp; Bab 6)</p>
-        </div>
+      <div class="slide-dots" role="tablist" aria-label="Pilih game">
+        <button type="button" role="tab" aria-selected="${state.gameTab === "map"}" class="slide-dot-btn ${state.gameTab === "map" ? "is-active" : ""}" data-game-tab="map">1. Cari Jalan</button>
+        <button type="button" role="tab" aria-selected="${state.gameTab === "sort"}" class="slide-dot-btn ${state.gameTab === "sort" ? "is-active" : ""}" data-game-tab="sort">2. Pilah Kenampakan</button>
+        <button type="button" role="tab" aria-selected="${state.gameTab === "ladder"}" class="slide-dot-btn ${state.gameTab === "ladder" ? "is-active" : ""}" data-game-tab="ladder">3. Susun Wilayah</button>
+        <button type="button" role="tab" aria-selected="${state.gameTab === "role"}" class="slide-dot-btn ${state.gameTab === "role" ? "is-active" : ""}" data-game-tab="role">4. Siapa Bertugas?</button>
       </div>
 
-      <div class="tab-bar" role="tablist" aria-label="Pilih jenis permainan">
-        <button type="button" role="tab" aria-selected="${state.gameTab === "map"}" class="tab-btn tab-btn--leaf ${state.gameTab === "map" ? "is-active" : ""}" data-game-tab="map">1. Misi Cari Jalan (Bab 5)</button>
-        <button type="button" role="tab" aria-selected="${state.gameTab === "sort"}" class="tab-btn tab-btn--leaf ${state.gameTab === "sort" ? "is-active" : ""}" data-game-tab="sort">2. Pilah Kenampakan (Bab 5)</button>
-        <button type="button" role="tab" aria-selected="${state.gameTab === "ladder"}" class="tab-btn ${state.gameTab === "ladder" ? "is-active" : ""}" data-game-tab="ladder">3. Susun Wilayah (Bab 6)</button>
-        <button type="button" role="tab" aria-selected="${state.gameTab === "role"}" class="tab-btn ${state.gameTab === "role" ? "is-active" : ""}" data-game-tab="role">4. Siapa yang Bertugas? (Bab 6)</button>
-      </div>
-
-      <section class="cork-stage">
-        ${boardHtml}
-      </section>
+      <section class="wood-board"><div class="parchment-inner">${boardHtml}</div></section>
     `;
   }
 
   function bindGamesEvents() {
     document.querySelectorAll("[data-game-tab]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        stopNarration(false);
-        playTone("nav");
-        state.gameTab = btn.getAttribute("data-game-tab");
-        renderCurrentView();
-      });
+      btn.addEventListener("click", () => { stopNarration(false); playTone("nav"); state.gameTab = btn.getAttribute("data-game-tab"); renderCurrentView(); });
     });
-
     document.querySelectorAll("[data-move]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const dir = btn.getAttribute("data-move");
-        if (dir === "U") moveMapPlayer(-1, 0, "Utara");
-        if (dir === "S") moveMapPlayer(1, 0, "Selatan");
-        if (dir === "B") moveMapPlayer(0, -1, "Barat");
-        if (dir === "T") moveMapPlayer(0, 1, "Timur");
+        const d = btn.getAttribute("data-move");
+        if (d === "U") moveMapPlayer(-1, 0, "Utara");
+        if (d === "S") moveMapPlayer(1, 0, "Selatan");
+        if (d === "B") moveMapPlayer(0, -1, "Barat");
+        if (d === "T") moveMapPlayer(0, 1, "Timur");
       });
     });
-
-    const mapReset = document.getElementById("map-reset-btn");
-    if (mapReset) {
-      mapReset.addEventListener("click", () => {
-        initMapMission(state.mapMissionIdx);
-        renderCurrentView();
-      });
-    }
-
-    const mapNext = document.getElementById("map-next-btn");
-    if (mapNext) {
-      mapNext.addEventListener("click", () => {
-        const nextIdx = (state.mapMissionIdx + 1) % DATA.games.mapMissions.length;
-        initMapMission(nextIdx);
-        renderCurrentView();
-      });
-    }
+    const mr = document.getElementById("map-reset-btn");
+    if (mr) mr.addEventListener("click", () => { initMapMission(state.mapMissionIdx); renderCurrentView(); });
+    const mn = document.getElementById("map-next-btn");
+    if (mn) mn.addEventListener("click", () => { playTone("nav"); initMapMission((state.mapMissionIdx + 1) % DATA.games.mapMissions.length); renderCurrentView(); });
 
     document.querySelectorAll("[data-sort-pick]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        handleSortPick(btn.getAttribute("data-sort-pick"));
-      });
+      btn.addEventListener("click", () => handleSortPick(btn.getAttribute("data-sort-pick")));
     });
-
-    const sortNext = document.getElementById("sort-next-btn");
-    if (sortNext) {
-      sortNext.addEventListener("click", () => {
-        if (state.sortIndex + 1 < DATA.games.kenampakanCards.length) {
-          state.sortIndex += 1;
-          state.sortFeedback = null;
-        } else {
-          state.sortDone = true;
-          markProgress("gameSort");
-          playTone("win");
-        }
+    const sn = document.getElementById("sort-next-btn");
+    if (sn) {
+      sn.addEventListener("click", () => {
+        if (state.sortIndex + 1 < DATA.games.kenampakanCards.length) { state.sortIndex += 1; state.sortFeedback = null; playTone("nav"); }
+        else { state.sortDone = true; markProgress("gameSort"); playTone("win"); }
         renderCurrentView();
       });
     }
-
-    const sortReplay = document.getElementById("sort-replay-btn");
-    if (sortReplay) {
-      sortReplay.addEventListener("click", () => {
-        state.sortIndex = 0;
-        state.sortScore = 0;
-        state.sortFeedback = null;
-        state.sortDone = false;
-        renderCurrentView();
-      });
-    }
+    const sr = document.getElementById("sort-replay-btn");
+    if (sr) sr.addEventListener("click", () => { state.sortIndex = 0; state.sortScore = 0; state.sortFeedback = null; state.sortDone = false; renderCurrentView(); });
 
     document.querySelectorAll("[data-ladder-up]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const idx = Number(btn.getAttribute("data-ladder-up"));
-        if (idx <= 0) return;
+        const i = Number(btn.getAttribute("data-ladder-up"));
+        if (i <= 0) return;
         const arr = [...state.ladderItems];
-        [arr[idx - 1], arr[idx]] = [arr[idx], arr[idx - 1]];
+        [arr[i - 1], arr[i]] = [arr[i], arr[i - 1]];
         state.ladderItems = arr;
         state.ladderChecked = false;
         playTone("step");
         renderCurrentView();
       });
     });
-
     document.querySelectorAll("[data-ladder-down]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const idx = Number(btn.getAttribute("data-ladder-down"));
-        if (idx >= state.ladderItems.length - 1) return;
+        const i = Number(btn.getAttribute("data-ladder-down"));
+        if (i >= state.ladderItems.length - 1) return;
         const arr = [...state.ladderItems];
-        [arr[idx], arr[idx + 1]] = [arr[idx + 1], arr[idx]];
+        [arr[i], arr[i + 1]] = [arr[i + 1], arr[i]];
         state.ladderItems = arr;
         state.ladderChecked = false;
         playTone("step");
         renderCurrentView();
       });
     });
-
-    const ladderCheck = document.getElementById("ladder-check-btn");
-    if (ladderCheck) {
-      ladderCheck.addEventListener("click", () => {
-        let correct = 0;
-        state.ladderItems.forEach((item, idx) => {
-          if (DATA.games.wilayahOrder[idx].id === item.id) correct += 1;
-        });
+    const lc = document.getElementById("ladder-check-btn");
+    if (lc) {
+      lc.addEventListener("click", () => {
+        let ok = 0;
+        state.ladderItems.forEach((it, idx) => { if (DATA.games.wilayahOrder[idx].id === it.id) ok += 1; });
         state.ladderChecked = true;
-        state.ladderScore = correct;
-        if (correct === 6) {
-          markProgress("gameLadder");
-          playTone("win");
-        } else {
-          playTone("wrong");
-        }
+        state.ladderScore = ok;
+        if (ok === 6) { markProgress("gameLadder"); playTone("win"); } else playTone("wrong");
         renderCurrentView();
       });
     }
-
-    const ladderReset = document.getElementById("ladder-reset-btn");
-    if (ladderReset) {
-      ladderReset.addEventListener("click", () => {
-        resetLadderGame();
-        renderCurrentView();
-      });
-    }
+    const lr = document.getElementById("ladder-reset-btn");
+    if (lr) lr.addEventListener("click", () => { resetLadderGame(); renderCurrentView(); });
 
     document.querySelectorAll("[data-role-opt]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -2684,63 +1886,35 @@
         const idx = Number(btn.getAttribute("data-role-opt"));
         const item = DATA.games.roleCases[state.roleIndex];
         state.roleSelected = idx;
-        if (idx === item.answer) {
-          state.roleScore += 1;
-          playTone("correct");
-        } else {
-          playTone("wrong");
-        }
+        if (idx === item.answer) { state.roleScore += 1; playTone("correct"); } else playTone("wrong");
         renderCurrentView();
       });
     });
-
-    const roleNext = document.getElementById("role-next-btn");
-    if (roleNext) {
-      roleNext.addEventListener("click", () => {
-        if (state.roleIndex + 1 < DATA.games.roleCases.length) {
-          state.roleIndex += 1;
-          state.roleSelected = null;
-        } else {
-          state.roleDone = true;
-          markProgress("gameRole");
-          playTone("win");
-        }
+    const rn = document.getElementById("role-next-btn");
+    if (rn) {
+      rn.addEventListener("click", () => {
+        if (state.roleIndex + 1 < DATA.games.roleCases.length) { state.roleIndex += 1; state.roleSelected = null; playTone("nav"); }
+        else { state.roleDone = true; markProgress("gameRole"); playTone("win"); }
         renderCurrentView();
       });
     }
-
-    const roleReplay = document.getElementById("role-replay-btn");
-    if (roleReplay) {
-      roleReplay.addEventListener("click", () => {
-        state.roleIndex = 0;
-        state.roleScore = 0;
-        state.roleSelected = null;
-        state.roleDone = false;
-        renderCurrentView();
-      });
-    }
+    const rr = document.getElementById("role-replay-btn");
+    if (rr) rr.addEventListener("click", () => { state.roleIndex = 0; state.roleScore = 0; state.roleSelected = null; state.roleDone = false; renderCurrentView(); });
   }
 
   function handleSortPick(pick) {
     if (state.sortFeedback || state.sortDone) return;
     const card = DATA.games.kenampakanCards[state.sortIndex];
     const ok = card.kategori === pick;
-    if (ok) {
-      state.sortScore += 1;
-      playTone("correct");
-    } else {
-      playTone("wrong");
-    }
+    if (ok) { state.sortScore += 1; playTone("correct"); } else playTone("wrong");
     state.sortFeedback = { ok, text: card.info };
     renderCurrentView();
   }
 
+  // 9. PROFIL KITA
   function getActiveProfile() {
     const saved = safeGetStorage(STORAGE_KEYS.profile, null);
-    if (saved && Array.isArray(saved.members)) {
-      return { ...DATA.defaultProfile, ...saved };
-    }
-    return DATA.defaultProfile;
+    return saved && Array.isArray(saved.members) ? { ...DATA.defaultProfile, ...saved } : DATA.defaultProfile;
   }
 
   function getInitials(name, fallbackIdx) {
@@ -2750,41 +1924,41 @@
   }
 
   function renderProfileView() {
-    const profile = getActiveProfile();
+    const p = getActiveProfile();
     return `
-      ${renderSubpageHud("menu", "MENU UTAMA")}
+      ${renderHud(true, "menu", "MENU")}
+      ${renderHeaderSign("PROFIL KITA", `${p.kelompok} | ${p.kelas}`)}
 
       <section class="profil-top-grid" aria-label="Identitas Kelompok 1 PGMI 7A">
-        <div class="profil-outer-card">
-          <div class="profil-dashed-inner">
-            <h1>Identitas Penyusun</h1>
+        <div class="wood-board">
+          <div class="parchment-inner">
+            <h2 style="color:var(--brick);">Identitas Penyusun</h2>
             <ul class="profil-bullet-list">
-              <li><span class="profil-dot" aria-hidden="true"></span><span><strong>Kelompok:</strong> ${escapeHtml(profile.kelompok)} (${escapeHtml(profile.kelas)})</span></li>
-              <li><span class="profil-dot" aria-hidden="true"></span><span><strong>Tema Media:</strong> ${escapeHtml(profile.tema)}</span></li>
-              <li><span class="profil-dot" aria-hidden="true"></span><span><strong>Mata Pelajaran:</strong> ${escapeHtml(profile.mapel)}</span></li>
-              <li><span class="profil-dot" aria-hidden="true"></span><span><strong>Instansi / Kampus:</strong> ${escapeHtml(profile.kampus)}</span></li>
-              <li><span class="profil-dot" aria-hidden="true"></span><span><strong>Mata Kuliah:</strong> ${escapeHtml(profile.matkul)}</span></li>
-              <li><span class="profil-dot" aria-hidden="true"></span><span><strong>Dosen Pengampu:</strong> ${escapeHtml(profile.dosen)}</span></li>
+              <li><span class="profil-dot" aria-hidden="true"></span><span><strong>Kelompok:</strong> ${escapeHtml(p.kelompok)} (${escapeHtml(p.kelas)})</span></li>
+              <li><span class="profil-dot" aria-hidden="true"></span><span><strong>Media:</strong> ${escapeHtml(p.tema)}</span></li>
+              <li><span class="profil-dot" aria-hidden="true"></span><span><strong>Mapel:</strong> ${escapeHtml(p.mapel)}</span></li>
+              <li><span class="profil-dot" aria-hidden="true"></span><span><strong>Kampus:</strong> ${escapeHtml(p.kampus)}</span></li>
+              <li><span class="profil-dot" aria-hidden="true"></span><span><strong>Mata Kuliah:</strong> ${escapeHtml(p.matkul)}</span></li>
+              <li><span class="profil-dot" aria-hidden="true"></span><span><strong>Dosen:</strong> ${escapeHtml(p.dosen)}</span></li>
             </ul>
-            <button type="button" class="btn btn-brick" id="open-profile-modal-btn">Isi Nama Anggota Sementara</button>
+            <button type="button" class="btn btn-brick btn-small" id="open-profile-modal-btn">Isi Nama Anggota Sementara</button>
           </div>
         </div>
 
-        <figure class="profil-portrait-card">
-          <img src="assets/bolang-guide.jpg" alt="Maskot Bolang mewakili slot foto kelompok penyusun PGMI 7A">
-          <figcaption class="profil-portrait-caption">Slot foto kelompok dapat diganti dengan foto asli Kelompok 1 PGMI 7A saat data disusulkan.</figcaption>
+        <figure class="mascot-card">
+          <img src="assets/bolang-girl.jpg" alt="Slot foto kelompok penyusun PGMI 7A">
         </figure>
       </section>
 
       <div class="member-grid" aria-label="Daftar anggota kelompok">
-        ${profile.members
+        ${p.members
           .map((m, idx) => {
-            const isPlaceholder = !m.nama || m.nama.startsWith("[");
+            const ph = !m.nama || m.nama.startsWith("[");
             return `
-              <article class="member-card ${isPlaceholder ? "is-placeholder" : ""}">
+              <article class="member-card ${ph ? "is-placeholder" : ""}">
                 <div class="member-avatar" aria-hidden="true">${escapeHtml(getInitials(m.nama, idx + 1))}</div>
                 <div>
-                  <h2 class="member-name">${escapeHtml(m.nama)}</h2>
+                  <h3 class="member-name">${escapeHtml(m.nama)}</h3>
                   <p class="member-nim">NIM: ${escapeHtml(m.nim)}</p>
                   <p class="member-role">${escapeHtml(m.peran)}</p>
                 </div>
@@ -2798,9 +1972,7 @@
 
   function bindProfileEvents() {
     const openBtn = document.getElementById("open-profile-modal-btn");
-    if (openBtn) {
-      openBtn.addEventListener("click", openProfileModal);
-    }
+    if (openBtn) openBtn.addEventListener("click", openProfileModal);
   }
 
   function openProfileModal() {
@@ -2808,15 +1980,13 @@
     const container = document.getElementById("edit-members-container");
     const errEl = document.getElementById("profile-form-error");
     if (!backdrop || !container) return;
-
     lastFocusedBeforeModal = document.activeElement;
-    const profile = getActiveProfile();
-    document.getElementById("edit-kampus").value = profile.kampus.startsWith("[") ? "" : profile.kampus;
-    document.getElementById("edit-dosen").value = profile.dosen.startsWith("[") ? "" : profile.dosen;
-    document.getElementById("edit-matkul").value = profile.matkul.startsWith("[") ? "" : profile.matkul;
+    const p = getActiveProfile();
+    document.getElementById("edit-kampus").value = p.kampus.startsWith("[") ? "" : p.kampus;
+    document.getElementById("edit-dosen").value = p.dosen.startsWith("[") ? "" : p.dosen;
+    document.getElementById("edit-matkul").value = p.matkul.startsWith("[") ? "" : p.matkul;
     if (errEl) errEl.hidden = true;
-
-    container.innerHTML = profile.members
+    container.innerHTML = p.members
       .map(
         (m, i) => `
           <div class="edit-member-row">
@@ -2827,7 +1997,6 @@
         `
       )
       .join("");
-
     backdrop.hidden = false;
     document.getElementById("edit-kampus").focus();
   }
@@ -2836,9 +2005,7 @@
     const backdrop = document.getElementById("profile-modal-backdrop");
     if (!backdrop || backdrop.hidden) return;
     backdrop.hidden = true;
-    if (lastFocusedBeforeModal && typeof lastFocusedBeforeModal.focus === "function") {
-      lastFocusedBeforeModal.focus();
-    }
+    if (lastFocusedBeforeModal && typeof lastFocusedBeforeModal.focus === "function") lastFocusedBeforeModal.focus();
   }
 
   function bindGlobalListeners() {
@@ -2852,19 +2019,13 @@
     });
 
     document.addEventListener("visibilitychange", () => {
-      if (document.hidden) {
-        stopBgm();
-        stopNarration(false);
-      } else if (state.bgmEnabled) {
-        startBgm();
-      }
+      if (document.hidden) { stopBgm(); stopNarration(false); }
+      else if (state.bgmEnabled) startBgm();
     });
 
     window.addEventListener("hashchange", () => {
       const next = getRouteFromHash();
-      if (next !== state.route) {
-        navigateTo(next, false);
-      }
+      if (next !== state.route) navigateTo(next, false);
     });
 
     const drawerClose = document.getElementById("drawer-close");
@@ -2875,20 +2036,12 @@
     const modalClose = document.getElementById("profile-modal-close");
     const modalBackdrop = document.getElementById("profile-modal-backdrop");
     if (modalClose) modalClose.addEventListener("click", closeProfileModal);
-    if (modalBackdrop) {
-      modalBackdrop.addEventListener("click", (e) => {
-        if (e.target === modalBackdrop) closeProfileModal();
-      });
-    }
+    if (modalBackdrop) modalBackdrop.addEventListener("click", (e) => { if (e.target === modalBackdrop) closeProfileModal(); });
 
     const profileReset = document.getElementById("profile-reset-btn");
     if (profileReset) {
       profileReset.addEventListener("click", () => {
-        try {
-          localStorage.removeItem(STORAGE_KEYS.profile);
-        } catch {
-          // Abaikan jika penyimpanan lokal dibatasi.
-        }
+        try { localStorage.removeItem(STORAGE_KEYS.profile); } catch { /* Abaikan */ }
         closeProfileModal();
         renderCurrentView();
       });
@@ -2902,17 +2055,12 @@
         const kampus = document.getElementById("edit-kampus").value.trim() || DATA.defaultProfile.kampus;
         const dosen = document.getElementById("edit-dosen").value.trim() || DATA.defaultProfile.dosen;
         const matkul = document.getElementById("edit-matkul").value.trim() || DATA.defaultProfile.matkul;
-        const members = DATA.defaultProfile.members.map((def, i) => {
-          const nama = String(fd.get(`nama_${i}`) || "").trim();
-          const nim = String(fd.get(`nim_${i}`) || "").trim();
-          const peran = String(fd.get(`peran_${i}`) || "").trim();
-          return {
-            id: def.id,
-            nama: nama || def.nama,
-            nim: nim || def.nim,
-            peran: peran || def.peran
-          };
-        });
+        const members = DATA.defaultProfile.members.map((def, i) => ({
+          id: def.id,
+          nama: String(fd.get(`nama_${i}`) || "").trim() || def.nama,
+          nim: String(fd.get(`nim_${i}`) || "").trim() || def.nim,
+          peran: String(fd.get(`peran_${i}`) || "").trim() || def.peran
+        }));
         safeSetStorage(STORAGE_KEYS.profile, { kampus, dosen, matkul, members });
         playTone("correct");
         closeProfileModal();
@@ -2921,30 +2069,15 @@
     }
 
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") {
-        closeDrawer(true);
-        closeProfileModal();
-        return;
-      }
-
+      if (e.key === "Escape") { closeDrawer(true); closeProfileModal(); return; }
       if (state.route !== "games") return;
       const tag = document.activeElement ? document.activeElement.tagName : "";
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
-
       if (state.gameTab === "map" && !state.mapDone) {
-        if (e.key === "ArrowUp") {
-          e.preventDefault();
-          moveMapPlayer(-1, 0, "Utara");
-        } else if (e.key === "ArrowDown") {
-          e.preventDefault();
-          moveMapPlayer(1, 0, "Selatan");
-        } else if (e.key === "ArrowLeft") {
-          e.preventDefault();
-          moveMapPlayer(0, -1, "Barat");
-        } else if (e.key === "ArrowRight") {
-          e.preventDefault();
-          moveMapPlayer(0, 1, "Timur");
-        }
+        if (e.key === "ArrowUp") { e.preventDefault(); moveMapPlayer(-1, 0, "Utara"); }
+        else if (e.key === "ArrowDown") { e.preventDefault(); moveMapPlayer(1, 0, "Selatan"); }
+        else if (e.key === "ArrowLeft") { e.preventDefault(); moveMapPlayer(0, -1, "Barat"); }
+        else if (e.key === "ArrowRight") { e.preventDefault(); moveMapPlayer(0, 1, "Timur"); }
       } else if (state.gameTab === "sort" && !state.sortFeedback && !state.sortDone) {
         if (e.key === "1") handleSortPick("daratan");
         if (e.key === "2") handleSortPick("perairan");
