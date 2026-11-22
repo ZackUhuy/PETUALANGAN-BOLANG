@@ -1422,11 +1422,24 @@ p {
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 2px;
   padding: 4px;
   text-align: center;
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 700;
-  line-height: 1.15;
+  line-height: 1.12;
+}
+
+.map-cell-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.map-cell-icon svg {
+  width: 24px;
+  height: 24px;
 }
 
 .map-cell.is-water {
@@ -1989,8 +2002,13 @@ p {
   }
 
   .map-cell {
-    font-size: 0.63rem;
+    font-size: 0.58rem;
     padding: 2px;
+  }
+
+  .map-cell-icon svg {
+    width: 16px;
+    height: 16px;
   }
 
   .mobile-bottom-nav {

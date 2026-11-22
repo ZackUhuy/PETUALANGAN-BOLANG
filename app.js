@@ -816,36 +816,116 @@
         </div>
 
         <div class="lab-grid">
-          <svg viewBox="0 0 420 300" class="floorplan-svg" role="img" aria-label="Denah rumah interaktif dengan 8 ruangan">
-            <text x="16" y="24" font-family="Fredoka, sans-serif" font-size="14" font-weight="700" fill="#2B1A0E">DENAH RUMAH KELUARGA</text>
-            <g transform="translate(382, 26)">
-              <circle cx="0" cy="0" r="16" fill="#FFD54F" stroke="#4A2107" stroke-width="2"/>
-              <polygon points="0,-11 4,2 0,-1 -4,2" fill="#B83B1A"/>
-              <text x="0" y="13" text-anchor="middle" font-family="Poppins, sans-serif" font-size="9" font-weight="700" fill="#2B1A0E">U</text>
+          <svg viewBox="0 0 460 340" class="floorplan-svg" role="img" aria-label="Denah rumah interaktif bergambar benda tampak atas pada 8 ruangan">
+            <rect width="460" height="340" fill="#FFFDF5"/>
+            <text x="20" y="27" font-family="Fredoka, sans-serif" font-size="15" font-weight="700" fill="#2B1A0E">DENAH RUMAH KELUARGA</text>
+            <g transform="translate(422, 24)">
+              <circle cx="0" cy="0" r="17" fill="#FFD54F" stroke="#4A2107" stroke-width="2.2"/>
+              <polygon points="0,-12 4.5,2 0,-1 -4.5,2" fill="#B83B1A"/>
+              <text x="0" y="13" text-anchor="middle" font-family="Poppins, sans-serif" font-size="9.5" font-weight="700" fill="#2B1A0E">U</text>
             </g>
-            <rect x="20" y="42" width="120" height="82" rx="8" fill="#DCFCE7" stroke="#1F7A2E" stroke-width="2" class="room-shape ${state.bab5Room === "kamar2" ? "is-selected" : ""}" data-room="kamar2"/>
-            <text x="80" y="88" text-anchor="middle" font-family="Poppins, sans-serif" font-size="11" font-weight="700" fill="#2B1A0E" pointer-events="none">Kamar Anak</text>
 
-            <rect x="146" y="42" width="150" height="82" rx="8" fill="#FCECE6" stroke="#B83B1A" stroke-width="2" class="room-shape ${state.bab5Room === "dapur" ? "is-selected" : ""}" data-room="dapur"/>
-            <text x="221" y="88" text-anchor="middle" font-family="Poppins, sans-serif" font-size="11" font-weight="700" fill="#2B1A0E" pointer-events="none">Dapur &amp; Makan</text>
+            <!-- Kamar Anak: tempat tidur biru, bantal, meja belajar & kursi -->
+            <rect x="20" y="46" width="134" height="96" rx="10" fill="#DCFCE7" stroke="#1F7A2E" stroke-width="2.2" class="room-shape ${state.bab5Room === "kamar2" ? "is-selected" : ""}" data-room="kamar2"/>
+            <g pointer-events="none">
+              <rect x="30" y="56" width="44" height="58" rx="6" fill="#60A5FA" stroke="#4A2107" stroke-width="1.8"/>
+              <rect x="35" y="60" width="34" height="14" rx="4" fill="#FFFFFF" stroke="#4A2107" stroke-width="1.4"/>
+              <rect x="30" y="80" width="44" height="34" rx="4" fill="#3B82F6"/>
+              <rect x="92" y="56" width="52" height="22" rx="4" fill="#D99B52" stroke="#4A2107" stroke-width="1.6"/>
+              <rect x="102" y="61" width="16" height="11" rx="2" fill="#FFFFFF" stroke="#4A2107" stroke-width="1"/>
+              <circle cx="118" cy="89" r="9" fill="#F59E0B" stroke="#4A2107" stroke-width="1.6"/>
+              <text x="87" y="133" text-anchor="middle" font-family="Poppins, sans-serif" font-size="10.5" font-weight="700" fill="#166534">Kamar Anak</text>
+            </g>
 
-            <rect x="302" y="42" width="98" height="82" rx="8" fill="#DCF2FC" stroke="#1A5FB4" stroke-width="2" class="room-shape ${state.bab5Room === "mandi" ? "is-selected" : ""}" data-room="mandi"/>
-            <text x="351" y="88" text-anchor="middle" font-family="Poppins, sans-serif" font-size="11" font-weight="700" fill="#2B1A0E" pointer-events="none">K. Mandi</text>
+            <!-- Dapur & Makan: kompor 2 tungku, wastafel, meja makan + 4 kursi -->
+            <rect x="160" y="46" width="168" height="96" rx="10" fill="#FCECE6" stroke="#B83B1A" stroke-width="2.2" class="room-shape ${state.bab5Room === "dapur" ? "is-selected" : ""}" data-room="dapur"/>
+            <g pointer-events="none">
+              <rect x="170" y="54" width="148" height="22" rx="4" fill="#E5C08D" stroke="#4A2107" stroke-width="1.6"/>
+              <rect x="180" y="57" width="38" height="16" rx="3" fill="#475569" stroke="#1E293B" stroke-width="1.2"/>
+              <circle cx="191" cy="65" r="4.5" fill="#F97316" stroke="#FFFFFF" stroke-width="1"/>
+              <circle cx="207" cy="65" r="4.5" fill="#F97316" stroke="#FFFFFF" stroke-width="1"/>
+              <rect x="276" y="57" width="32" height="16" rx="3" fill="#BAE6FD" stroke="#1A5FB4" stroke-width="1.2"/>
+              <rect x="208" y="88" width="66" height="26" rx="6" fill="#C67A30" stroke="#4A2107" stroke-width="1.8"/>
+              <circle cx="226" cy="83" r="5" fill="#FFD54F" stroke="#4A2107" stroke-width="1.3"/>
+              <circle cx="256" cy="83" r="5" fill="#FFD54F" stroke="#4A2107" stroke-width="1.3"/>
+              <circle cx="226" cy="119" r="5" fill="#FFD54F" stroke="#4A2107" stroke-width="1.3"/>
+              <circle cx="256" cy="119" r="5" fill="#FFD54F" stroke="#4A2107" stroke-width="1.3"/>
+              <text x="244" y="135" text-anchor="middle" font-family="Poppins, sans-serif" font-size="10.5" font-weight="700" fill="#8E2B11">Dapur &amp; Makan</text>
+            </g>
 
-            <rect x="20" y="130" width="120" height="92" rx="8" fill="#DCFCE7" stroke="#1F7A2E" stroke-width="2" class="room-shape ${state.bab5Room === "kamar1" ? "is-selected" : ""}" data-room="kamar1"/>
-            <text x="80" y="180" text-anchor="middle" font-family="Poppins, sans-serif" font-size="11" font-weight="700" fill="#2B1A0E" pointer-events="none">Kamar Utama</text>
+            <!-- Kamar Mandi: bak mandi air biru & kloset -->
+            <rect x="334" y="46" width="106" height="96" rx="10" fill="#DCF2FC" stroke="#1A5FB4" stroke-width="2.2" class="room-shape ${state.bab5Room === "mandi" ? "is-selected" : ""}" data-room="mandi"/>
+            <g pointer-events="none">
+              <rect x="346" y="56" width="44" height="54" rx="8" fill="#38BDF8" stroke="#1A5FB4" stroke-width="2"/>
+              <rect x="352" y="62" width="32" height="42" rx="5" fill="#7DD3FC"/>
+              <path d="M358 76 Q368 70 378 76 M358 88 Q368 82 378 88" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+              <rect x="402" y="58" width="26" height="14" rx="3" fill="#FFFFFF" stroke="#4A2107" stroke-width="1.6"/>
+              <ellipse cx="415" cy="84" rx="11" ry="14" fill="#FFFFFF" stroke="#4A2107" stroke-width="1.6"/>
+              <text x="387" y="133" text-anchor="middle" font-family="Poppins, sans-serif" font-size="10.5" font-weight="700" fill="#124382">K. Mandi</text>
+            </g>
 
-            <rect x="146" y="130" width="150" height="46" rx="8" fill="#FFF5D6" stroke="#8A5A2B" stroke-width="2" class="room-shape ${state.bab5Room === "keluarga" ? "is-selected" : ""}" data-room="keluarga"/>
-            <text x="221" y="158" text-anchor="middle" font-family="Poppins, sans-serif" font-size="11" font-weight="700" fill="#2B1A0E" pointer-events="none">Ruang Keluarga</text>
+            <!-- Kamar Utama: ranjang besar 2 bantal + lemari -->
+            <rect x="20" y="148" width="134" height="114" rx="10" fill="#DCFCE7" stroke="#1F7A2E" stroke-width="2.2" class="room-shape ${state.bab5Room === "kamar1" ? "is-selected" : ""}" data-room="kamar1"/>
+            <g pointer-events="none">
+              <rect x="30" y="158" width="76" height="68" rx="8" fill="#F59E0B" stroke="#4A2107" stroke-width="1.8"/>
+              <rect x="36" y="163" width="28" height="15" rx="4" fill="#FFFFFF" stroke="#4A2107" stroke-width="1.4"/>
+              <rect x="70" y="163" width="28" height="15" rx="4" fill="#FFFFFF" stroke="#4A2107" stroke-width="1.4"/>
+              <rect x="30" y="185" width="76" height="41" rx="5" fill="#D97706"/>
+              <rect x="116" y="158" width="28" height="62" rx="4" fill="#9B5218" stroke="#4A2107" stroke-width="1.8"/>
+              <line x1="130" y1="158" x2="130" y2="220" stroke="#4A2107" stroke-width="1.4"/>
+              <text x="87" y="252" text-anchor="middle" font-family="Poppins, sans-serif" font-size="10.5" font-weight="700" fill="#166534">Kamar Utama</text>
+            </g>
 
-            <rect x="146" y="182" width="150" height="46" rx="8" fill="#FFFFFF" stroke="#8A5A2B" stroke-width="2" class="room-shape ${state.bab5Room === "tamu" ? "is-selected" : ""}" data-room="tamu"/>
-            <text x="221" y="210" text-anchor="middle" font-family="Poppins, sans-serif" font-size="11" font-weight="700" fill="#2B1A0E" pointer-events="none">Ruang Tamu</text>
+            <!-- Ruang Keluarga: karpet, sofa & TV -->
+            <rect x="160" y="148" width="168" height="54" rx="10" fill="#FFF5D6" stroke="#8A5A2B" stroke-width="2.2" class="room-shape ${state.bab5Room === "keluarga" ? "is-selected" : ""}" data-room="keluarga"/>
+            <g pointer-events="none">
+              <rect x="172" y="156" width="54" height="24" rx="6" fill="#34D399" stroke="#4A2107" stroke-width="1.5"/>
+              <rect x="234" y="158" width="52" height="18" rx="5" fill="#FDBA74" stroke="#4A2107" stroke-width="1.5"/>
+              <rect x="294" y="156" width="24" height="22" rx="3" fill="#334155" stroke="#4A2107" stroke-width="1.5"/>
+              <rect x="297" y="159" width="18" height="14" rx="1" fill="#38BDF8"/>
+              <text x="244" y="196" text-anchor="middle" font-family="Poppins, sans-serif" font-size="10.5" font-weight="700" fill="#5C3D24">Ruang Keluarga</text>
+            </g>
 
-            <rect x="302" y="130" width="98" height="148" rx="8" fill="#F3E5C2" stroke="#8A5A2B" stroke-width="2" class="room-shape ${state.bab5Room === "garasi" ? "is-selected" : ""}" data-room="garasi"/>
-            <text x="351" y="208" text-anchor="middle" font-family="Poppins, sans-serif" font-size="11" font-weight="700" fill="#2B1A0E" pointer-events="none">Garasi</text>
+            <!-- Ruang Tamu: sofa, meja tamu & cangkir -->
+            <rect x="160" y="208" width="168" height="54" rx="10" fill="#FFFFFF" stroke="#8A5A2B" stroke-width="2.2" class="room-shape ${state.bab5Room === "tamu" ? "is-selected" : ""}" data-room="tamu"/>
+            <g pointer-events="none">
+              <rect x="172" y="216" width="56" height="18" rx="5" fill="#FB923C" stroke="#4A2107" stroke-width="1.5"/>
+              <rect x="236" y="217" width="38" height="18" rx="4" fill="#D99B52" stroke="#4A2107" stroke-width="1.5"/>
+              <circle cx="255" cy="226" r="4" fill="#FFFFFF" stroke="#4A2107" stroke-width="1.1"/>
+              <rect x="282" y="216" width="36" height="18" rx="5" fill="#FB923C" stroke="#4A2107" stroke-width="1.5"/>
+              <text x="244" y="255" text-anchor="middle" font-family="Poppins, sans-serif" font-size="10.5" font-weight="700" fill="#2B1A0E">Ruang Tamu</text>
+            </g>
 
-            <rect x="20" y="234" width="276" height="44" rx="8" fill="#BBF7D0" stroke="#166534" stroke-width="2" class="room-shape ${state.bab5Room === "teras" ? "is-selected" : ""}" data-room="teras"/>
-            <text x="158" y="261" text-anchor="middle" font-family="Poppins, sans-serif" font-size="11" font-weight="700" fill="#166534" pointer-events="none">Teras &amp; Halaman</text>
+            <!-- Garasi: mobil merah tampak atas -->
+            <rect x="334" y="148" width="106" height="174" rx="10" fill="#F3E5C2" stroke="#8A5A2B" stroke-width="2.2" class="room-shape ${state.bab5Room === "garasi" ? "is-selected" : ""}" data-room="garasi"/>
+            <g pointer-events="none">
+              <rect x="358" y="170" width="58" height="106" rx="16" fill="#EF4444" stroke="#4A2107" stroke-width="2"/>
+              <rect x="366" y="190" width="42" height="22" rx="6" fill="#BAE6FD" stroke="#4A2107" stroke-width="1.5"/>
+              <rect x="368" y="236" width="38" height="18" rx="5" fill="#BAE6FD" stroke="#4A2107" stroke-width="1.5"/>
+              <rect x="353" y="184" width="6" height="20" rx="2" fill="#1E293B"/>
+              <rect x="415" y="184" width="6" height="20" rx="2" fill="#1E293B"/>
+              <rect x="353" y="242" width="6" height="20" rx="2" fill="#1E293B"/>
+              <rect x="415" y="242" width="6" height="20" rx="2" fill="#1E293B"/>
+              <text x="387" y="308" text-anchor="middle" font-family="Poppins, sans-serif" font-size="10.5" font-weight="700" fill="#5C3D24">Garasi</text>
+            </g>
+
+            <!-- Teras & Halaman: tanaman pot, jalan setapak, kursi teras -->
+            <rect x="20" y="268" width="308" height="54" rx="10" fill="#BBF7D0" stroke="#166534" stroke-width="2.2" class="room-shape ${state.bab5Room === "teras" ? "is-selected" : ""}" data-room="teras"/>
+            <g pointer-events="none">
+              <circle cx="48" cy="295" r="14" fill="#22C55E" stroke="#14532D" stroke-width="1.8"/>
+              <circle cx="48" cy="295" r="6" fill="#4ADE80"/>
+              <rect x="78" y="280" width="52" height="16" rx="5" fill="#C67A30" stroke="#4A2107" stroke-width="1.5"/>
+              <rect x="218" y="274" width="44" height="42" rx="6" fill="#FDE68A" stroke="#8A5A2B" stroke-width="1.5"/>
+              <circle cx="296" cy="295" r="14" fill="#22C55E" stroke="#14532D" stroke-width="1.8"/>
+              <circle cx="296" cy="295" r="6" fill="#4ADE80"/>
+              <text x="170" y="313" text-anchor="middle" font-family="Poppins, sans-serif" font-size="10.5" font-weight="700" fill="#166534">Teras &amp; Halaman</text>
+            </g>
+
+            <!-- Tanda pintu penghubung -->
+            <rect x="230" y="261" width="24" height="7" rx="2" fill="#8C4514" pointer-events="none"/>
+            <rect x="153" y="92" width="7" height="22" rx="2" fill="#8C4514" pointer-events="none"/>
+            <rect x="153" y="172" width="7" height="22" rx="2" fill="#8C4514" pointer-events="none"/>
+            <rect x="327" y="88" width="7" height="20" rx="2" fill="#8C4514" pointer-events="none"/>
           </svg>
 
           <div>
@@ -855,6 +935,7 @@
             <div class="info-box">
               <h4>${escapeHtml(room.nama)}</h4>
               <p><strong>Letak:</strong> ${escapeHtml(room.posisi)}.</p>
+              <p><strong>Benda di dalam:</strong> ${escapeHtml(room.isi)}</p>
               <p style="margin-bottom:0;"><strong>Fungsi:</strong> ${escapeHtml(room.fungsi)}</p>
             </div>
           </div>
@@ -1650,6 +1731,22 @@
     state.ladderScore = 0;
   }
 
+  function getMapCellIcon(label) {
+    const low = label.toLowerCase();
+    if (low.includes("rumah")) return cartoonArt("house", 24);
+    if (low.includes("sdn")) return cartoonArt("school", 24);
+    if (low.includes("sungai") || low.includes("waduk")) return cartoonArt("water", 24);
+    if (low.includes("jembatan")) return cartoonArt("bridge", 24);
+    if (low.includes("bukit")) return cartoonArt("hill", 24);
+    if (low.includes("taman") || low.includes("kebun") || low.includes("sawah") || low.includes("lapangan")) return cartoonArt("park", 24);
+    if (low.includes("jl.") || low.includes("halte")) return cartoonArt("road", 24);
+    if (low.includes("balai") || low.includes("pos rt") || low.includes("masjid")) return cartoonArt("civic", 24);
+    if (low.includes("klinik")) {
+      return `<svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true"><rect x="4" y="6" width="24" height="22" rx="4" fill="#FFFFFF" stroke="#4A2107" stroke-width="2"/><rect x="13.5" y="10" width="5" height="14" rx="1" fill="#DC2626"/><rect x="9" y="14.5" width="14" height="5" rx="1" fill="#DC2626"/></svg>`;
+    }
+    return cartoonArt("village", 24);
+  }
+
   function renderGamesView() {
     let boardHtml = "";
     if (state.gameTab === "map") {
@@ -1658,7 +1755,7 @@
         <div class="map-game-layout">
           <div>
             <div class="map-compass-legend"><span>Utara = Atas | Selatan = Bawah</span><span>Barat = Kiri | Timur = Kanan</span></div>
-            <div class="map-grid" role="grid" aria-label="Peta lingkungan 5 kali 5">
+            <div class="map-grid" role="grid" aria-label="Peta lingkungan 5 kali 5 bersimbol">
               ${DATA.games.mapGrid
                 .map((row, r) =>
                   row
@@ -1666,7 +1763,7 @@
                       const isP = state.mapPos.r === r && state.mapPos.c === c;
                       const isG = m.goal.r === r && m.goal.c === c;
                       const cls = ["map-cell", cell.type === "water" ? "is-water" : "", cell.type === "bridge" ? "is-bridge" : "", isG ? "is-goal" : "", isP ? "is-player" : ""].join(" ");
-                      return `<div class="${cls}" role="gridcell"><span>${escapeHtml(cell.label)}</span>${isP ? `<span class="player-token">Bolang</span>` : ""}${isG && !isP ? `<span class="tag tag-green" style="font-size:0.62rem;padding:1px 5px;margin-top:2px;">Tujuan</span>` : ""}</div>`;
+                      return `<div class="${cls}" role="gridcell"><span class="map-cell-icon" aria-hidden="true">${getMapCellIcon(cell.label)}</span><span>${escapeHtml(cell.label)}</span>${isP ? `<span class="player-token">Bolang</span>` : ""}${isG && !isP ? `<span class="tag tag-green" style="font-size:0.6rem;padding:1px 5px;">Tujuan</span>` : ""}</div>`;
                     })
                     .join("")
                 )
