@@ -7,8 +7,7 @@
     bgm: "bolang_ipas_bgm",
     progress: "bolang_ipas_progress",
     discussions: "bolang_ipas_discussions",
-    miniProject: "bolang_ipas_bab6_project",
-    profile: "bolang_ipas_profile_v2"
+    miniProject: "bolang_ipas_bab6_project"
   };
 
   const state = {
@@ -71,7 +70,6 @@
   let audioCtx = null;
   let bgmTimer = null;
   let bgmStep = 0;
-  let lastFocusedBeforeModal = null;
   let lastDrawerTrigger = null;
 
   const BGM_MELODY = [
@@ -554,7 +552,7 @@
       case "kuis": root.innerHTML = renderQuizView(); bindQuizEvents(); break;
       case "diskusi": root.innerHTML = renderDiscussionView(); bindDiscussionEvents(); break;
       case "games": root.innerHTML = renderGamesView(); bindGamesEvents(); break;
-      case "profil": root.innerHTML = renderProfileView(); bindProfileEvents(); break;
+      case "profil": root.innerHTML = renderProfileView(); break;
       default: root.innerHTML = renderCoverView(); break;
     }
     bindHudControls();
@@ -2076,11 +2074,6 @@
   }
 
   // 9. PROFIL KITA
-  function getActiveProfile() {
-    const saved = safeGetStorage(STORAGE_KEYS.profile, null);
-    return saved && Array.isArray(saved.members) ? { ...DATA.defaultProfile, ...saved } : DATA.defaultProfile;
-  }
-
   function getInitials(name, fallbackIdx) {
     if (!name || name.startsWith("[")) return `A${fallbackIdx}`;
     const parts = name.trim().split(/\s+/).slice(0, 2);
@@ -2088,7 +2081,7 @@
   }
 
   function renderProfileView() {
-    const p = getActiveProfile();
+    const p = DATA.defaultProfile;
     return `
       ${renderHud(true, "menu", "MENU")}
       ${renderHeaderSign("PROFIL KITA", `${p.kelompok} | ${p.kelas}`)}
@@ -2105,7 +2098,6 @@
               ${p.matkul ? `<li><span class="profil-dot" aria-hidden="true"></span><span><strong>Mata Kuliah:</strong> ${escapeHtml(p.matkul)}</span></li>` : ""}
               ${p.dosen ? `<li><span class="profil-dot" aria-hidden="true"></span><span><strong>Dosen:</strong> ${escapeHtml(p.dosen)}</span></li>` : ""}
             </ul>
-            <button type="button" class="btn btn-brick btn-small" id="open-profile-modal-btn">Ubah Data Profil (Lokal)</button>
           </div>
         </div>
 
@@ -2116,10 +2108,8 @@
 
       <div class="member-grid" aria-label="Daftar anggota kelompok">
         ${p.members
-        .map((m, idx) => {
-          const ph = !m.nama || m.nama.startsWith("[");
-          return `
-              <article class="member-card ${ph ? "is-placeholder" : ""}">
+        .map((m, idx) => `
+              <article class="member-card">
                 <div class="member-avatar" aria-hidden="true">${escapeHtml(getInitials(m.nama, idx + 1))}</div>
                 <div>
                   <h3 class="member-name">${escapeHtml(m.nama)}</h3>
@@ -2127,49 +2117,10 @@
                   <p class="member-role">${escapeHtml(m.peran)}</p>
                 </div>
               </article>
-            `;
-        })
+            `)
         .join("")}
       </div>
     `;
-  }
-
-  function bindProfileEvents() {
-    const openBtn = document.getElementById("open-profile-modal-btn");
-    if (openBtn) openBtn.addEventListener("click", openProfileModal);
-  }
-
-  function openProfileModal() {
-    const backdrop = document.getElementById("profile-modal-backdrop");
-    const container = document.getElementById("edit-members-container");
-    const errEl = document.getElementById("profile-form-error");
-    if (!backdrop || !container) return;
-    lastFocusedBeforeModal = document.activeElement;
-    const p = getActiveProfile();
-    document.getElementById("edit-kampus").value = (p.kampus || "").startsWith("[") ? "" : (p.kampus || "");
-    document.getElementById("edit-dosen").value = (p.dosen || "").startsWith("[") ? "" : (p.dosen || "");
-    document.getElementById("edit-matkul").value = (p.matkul || "").startsWith("[") ? "" : (p.matkul || "");
-    if (errEl) errEl.hidden = true;
-    container.innerHTML = p.members
-      .map(
-        (m, i) => `
-          <div class="edit-member-row">
-            <input type="text" class="field-input" name="nama_${i}" value="${escapeHtml(m.nama.startsWith("[") ? "" : m.nama)}" placeholder="Nama Anggota ${i + 1}" aria-label="Nama Anggota ${i + 1}">
-            <input type="text" class="field-input" name="nim_${i}" value="${escapeHtml(m.nim.startsWith("[") ? "" : m.nim)}" placeholder="NIM" aria-label="NIM Anggota ${i + 1}">
-            <input type="text" class="field-input" name="peran_${i}" value="${escapeHtml(m.peran)}" placeholder="Peran" aria-label="Peran Anggota ${i + 1}">
-          </div>
-        `
-      )
-      .join("");
-    backdrop.hidden = false;
-    document.getElementById("edit-kampus").focus();
-  }
-
-  function closeProfileModal() {
-    const backdrop = document.getElementById("profile-modal-backdrop");
-    if (!backdrop || backdrop.hidden) return;
-    backdrop.hidden = true;
-    if (lastFocusedBeforeModal && typeof lastFocusedBeforeModal.focus === "function") lastFocusedBeforeModal.focus();
   }
 
   function bindGlobalListeners() {
@@ -2197,43 +2148,8 @@
     if (drawerClose) drawerClose.addEventListener("click", () => closeDrawer(true));
     if (drawerBackdrop) drawerBackdrop.addEventListener("click", () => closeDrawer(true));
 
-    const modalClose = document.getElementById("profile-modal-close");
-    const modalBackdrop = document.getElementById("profile-modal-backdrop");
-    if (modalClose) modalClose.addEventListener("click", closeProfileModal);
-    if (modalBackdrop) modalBackdrop.addEventListener("click", (e) => { if (e.target === modalBackdrop) closeProfileModal(); });
-
-    const profileReset = document.getElementById("profile-reset-btn");
-    if (profileReset) {
-      profileReset.addEventListener("click", () => {
-        try { localStorage.removeItem(STORAGE_KEYS.profile); } catch { /* Abaikan */ }
-        closeProfileModal();
-        renderCurrentView();
-      });
-    }
-
-    const profileForm = document.getElementById("profile-editor-form");
-    if (profileForm) {
-      profileForm.addEventListener("submit", (e) => {
-        e.preventDefault();
-        const fd = new FormData(profileForm);
-        const kampus = document.getElementById("edit-kampus").value.trim() || DATA.defaultProfile.kampus;
-        const dosen = document.getElementById("edit-dosen").value.trim();
-        const matkul = document.getElementById("edit-matkul").value.trim();
-        const members = DATA.defaultProfile.members.map((def, i) => ({
-          id: def.id,
-          nama: String(fd.get(`nama_${i}`) || "").trim() || def.nama,
-          nim: String(fd.get(`nim_${i}`) || "").trim() || def.nim,
-          peran: String(fd.get(`peran_${i}`) || "").trim() || def.peran
-        }));
-        safeSetStorage(STORAGE_KEYS.profile, { kampus, dosen, matkul, members });
-        playTone("correct");
-        closeProfileModal();
-        renderCurrentView();
-      });
-    }
-
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") { closeDrawer(true); closeProfileModal(); return; }
+      if (e.key === "Escape") { closeDrawer(true); return; }
       if (state.route !== "games") return;
       const tag = document.activeElement ? document.activeElement.tagName : "";
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;

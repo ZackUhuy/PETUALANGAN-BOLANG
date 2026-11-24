@@ -1761,7 +1761,7 @@ p {
 .profil-bullet-list {
   list-style: none;
   padding: 0;
-  margin: 0 0 16px;
+  margin: 0;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -1957,70 +1957,6 @@ p {
   margin: 0;
   font-size: 0.85rem;
   font-weight: 700;
-}
-
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 120;
-  background: rgba(43, 26, 14, 0.62);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
-}
-
-.modal-backdrop[hidden] {
-  display: none;
-}
-
-.modal-dialog {
-  width: min(620px, 100%);
-  max-height: 88dvh;
-  overflow-y: auto;
-  background: var(--parchment);
-  border: 3px solid var(--wood-outline);
-  border-radius: 20px;
-  padding: 20px;
-}
-
-.modal-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 10px;
-}
-
-.modal-desc {
-  font-size: 0.89rem;
-  color: var(--ink-secondary);
-  margin-bottom: 14px;
-}
-
-.edit-members-container {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 12px 0;
-}
-
-.edit-member-row {
-  display: grid;
-  grid-template-columns: 1.2fr 0.9fr 1fr;
-  gap: 8px;
-  padding: 9px;
-  background: #FFFFFF;
-  border: 1.5px solid var(--border-soft);
-  border-radius: 12px;
-}
-
-.modal-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-top: 14px;
 }
 
 .mobile-bottom-nav {
@@ -2245,8 +2181,7 @@ p {
   .form-grid-2,
   .member-grid,
   .sun-duo,
-  .process-icon-strip,
-  .edit-member-row {
+  .process-icon-strip {
     grid-template-columns: 1fr;
   }
 
