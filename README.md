@@ -1,6 +1,6 @@
 # Petualangan Bolang (Media Pembelajaran IPAS Kelas III SD/MI)
 
-Media pembelajaran web interaktif bertema petualangan Bolang untuk mata pelajaran IPAS Kelas III SD/MI, disusun oleh Kelompok 1 Kelas PGMI 7A.
+Media pembelajaran web interaktif bertema petualangan Bolang untuk mata pelajaran IPAS Kelas III SD/MI, disusun oleh Kelompok 1 Kelas PGMI 7A, UIN Raden Mas Said Surakarta.
 
 ## Isi Media Pembelajaran
 1. **Capaian Pembelajaran (CP)**: Acuan resmi IPAS Fase B (Keputusan Kepala BSKAP No. 032/H/KR/2024) untuk elemen Pemahaman IPAS dan 6 tahap Keterampilan Proses.

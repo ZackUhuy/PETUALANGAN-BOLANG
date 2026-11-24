@@ -86,33 +86,33 @@
   <div class="modal-backdrop" id="profile-modal-backdrop" hidden>
     <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title">
       <div class="modal-head">
-        <h2 id="profile-modal-title">Isi Data Profil Sementara</h2>
+        <h2 id="profile-modal-title">Ubah Data Profil</h2>
         <button type="button" class="drawer-close" id="profile-modal-close" aria-label="Tutup jendela">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
             <line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/>
           </svg>
         </button>
       </div>
-      <p class="modal-desc">Isian ini disimpan di browser perangkatmu agar profil kelompok bisa langsung dicek sebelum nama resmi dipatenkan di kode. Kosongkan baris yang tidak dipakai.</p>
+      <p class="modal-desc">Perubahan ini hanya disimpan sementara di browser perangkatmu. Kosongkan kolom opsional seperti mata kuliah atau dosen jika tidak ingin ditampilkan.</p>
       <form id="profile-editor-form" class="profile-editor-form" novalidate>
         <div class="form-grid-2">
           <label class="field-group">
             <span class="field-label">Nama Kampus / Institusi</span>
-            <input type="text" id="edit-kampus" class="field-input" placeholder="Contoh: UIN ... / Universitas ...">
+            <input type="text" id="edit-kampus" class="field-input" placeholder="Contoh: UIN Raden Mas Said Surakarta">
           </label>
           <label class="field-group">
-            <span class="field-label">Dosen Pengampu</span>
-            <input type="text" id="edit-dosen" class="field-input" placeholder="Nama dosen pengampu">
+            <span class="field-label">Dosen Pengampu (Opsional)</span>
+            <input type="text" id="edit-dosen" class="field-input" placeholder="Kosongkan jika tidak ditampilkan">
           </label>
         </div>
         <div class="field-group">
-          <span class="field-label">Mata Kuliah</span>
-          <input type="text" id="edit-matkul" class="field-input" placeholder="Contoh: Pembelajaran IPS MI / Pengembangan Media">
+          <span class="field-label">Mata Kuliah (Opsional)</span>
+          <input type="text" id="edit-matkul" class="field-input" placeholder="Kosongkan jika tidak ditampilkan">
         </div>
         <div id="edit-members-container" class="edit-members-container"></div>
         <p class="form-error" id="profile-form-error" role="alert" hidden></p>
         <div class="modal-actions">
-          <button type="button" class="btn btn-secondary" id="profile-reset-btn">Kembalikan Placeholder</button>
+          <button type="button" class="btn btn-secondary" id="profile-reset-btn">Kembalikan Data Resmi</button>
           <button type="submit" class="btn btn-brick">Simpan Profil</button>
         </div>
       </form>

@@ -8,7 +8,7 @@
     progress: "bolang_ipas_progress",
     discussions: "bolang_ipas_discussions",
     miniProject: "bolang_ipas_bab6_project",
-    profile: "bolang_ipas_profile"
+    profile: "bolang_ipas_profile_v2"
   };
 
   const state = {
@@ -268,7 +268,7 @@
       case "games":
         return "Ayo bermain empat game seru Bolang: Misi Cari Jalan, Pilah Kenampakan, Susun Wilayah, dan Siapa yang Bertugas!";
       case "profil":
-        return "Profil Kita. Media pembelajaran Bolang Petualang IPAS Kelas 3 ini disusun oleh Kelompok 1, Kelas PGMI 7A.";
+        return "Profil Kita. Media pembelajaran Bolang Petualang IPAS Kelas 3 ini disusun oleh Kelompok 1, Kelas PGMI 7A, UIN Raden Mas Said Surakarta.";
       default:
         return "Bolang Petualang, IPAS Kelas 3 SD dan MI.";
     }
@@ -2102,15 +2102,15 @@
               <li><span class="profil-dot" aria-hidden="true"></span><span><strong>Media:</strong> ${escapeHtml(p.tema)}</span></li>
               <li><span class="profil-dot" aria-hidden="true"></span><span><strong>Mapel:</strong> ${escapeHtml(p.mapel)}</span></li>
               <li><span class="profil-dot" aria-hidden="true"></span><span><strong>Kampus:</strong> ${escapeHtml(p.kampus)}</span></li>
-              <li><span class="profil-dot" aria-hidden="true"></span><span><strong>Mata Kuliah:</strong> ${escapeHtml(p.matkul)}</span></li>
-              <li><span class="profil-dot" aria-hidden="true"></span><span><strong>Dosen:</strong> ${escapeHtml(p.dosen)}</span></li>
+              ${p.matkul ? `<li><span class="profil-dot" aria-hidden="true"></span><span><strong>Mata Kuliah:</strong> ${escapeHtml(p.matkul)}</span></li>` : ""}
+              ${p.dosen ? `<li><span class="profil-dot" aria-hidden="true"></span><span><strong>Dosen:</strong> ${escapeHtml(p.dosen)}</span></li>` : ""}
             </ul>
-            <button type="button" class="btn btn-brick btn-small" id="open-profile-modal-btn">Isi Nama Anggota Sementara</button>
+            <button type="button" class="btn btn-brick btn-small" id="open-profile-modal-btn">Ubah Data Profil (Lokal)</button>
           </div>
         </div>
 
         <figure class="mascot-card">
-          <img src="assets/bolang-chibi-girl.svg" alt="Slot foto kelompok penyusun PGMI 7A">
+          <img src="assets/bolang-chibi-girl.svg" alt="Maskot Bolang penyusun media pembelajaran Kelompok 1 PGMI 7A">
         </figure>
       </section>
 
@@ -2146,9 +2146,9 @@
     if (!backdrop || !container) return;
     lastFocusedBeforeModal = document.activeElement;
     const p = getActiveProfile();
-    document.getElementById("edit-kampus").value = p.kampus.startsWith("[") ? "" : p.kampus;
-    document.getElementById("edit-dosen").value = p.dosen.startsWith("[") ? "" : p.dosen;
-    document.getElementById("edit-matkul").value = p.matkul.startsWith("[") ? "" : p.matkul;
+    document.getElementById("edit-kampus").value = (p.kampus || "").startsWith("[") ? "" : (p.kampus || "");
+    document.getElementById("edit-dosen").value = (p.dosen || "").startsWith("[") ? "" : (p.dosen || "");
+    document.getElementById("edit-matkul").value = (p.matkul || "").startsWith("[") ? "" : (p.matkul || "");
     if (errEl) errEl.hidden = true;
     container.innerHTML = p.members
       .map(
@@ -2217,8 +2217,8 @@
         e.preventDefault();
         const fd = new FormData(profileForm);
         const kampus = document.getElementById("edit-kampus").value.trim() || DATA.defaultProfile.kampus;
-        const dosen = document.getElementById("edit-dosen").value.trim() || DATA.defaultProfile.dosen;
-        const matkul = document.getElementById("edit-matkul").value.trim() || DATA.defaultProfile.matkul;
+        const dosen = document.getElementById("edit-dosen").value.trim();
+        const matkul = document.getElementById("edit-matkul").value.trim();
         const members = DATA.defaultProfile.members.map((def, i) => ({
           id: def.id,
           nama: String(fd.get(`nama_${i}`) || "").trim() || def.nama,

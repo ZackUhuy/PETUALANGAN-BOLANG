@@ -746,15 +746,15 @@ window.BOLANG_DATA = {
     kelas: "PGMI 7A",
     mapel: "IPAS Kelas III SD/MI (Bab 5 dan Bab 6)",
     tema: "Petualangan Bolang Menjelajahi Indonesia",
-    kampus: "[NAMA KAMPUS MENYUSUL]",
-    dosen: "[DOSEN PENGAMPU MENYUSUL]",
-    matkul: "[NAMA MATA KULIAH MENYUSUL]",
+    kampus: "UIN Raden Mas Said Surakarta",
+    dosen: "",
+    matkul: "",
     members: [
-      { id: 1, nama: "[NAMA ANGGOTA 1 MENYUSUL]", nim: "[NIM MENYUSUL]", peran: "Anggota Kelompok 1" },
-      { id: 2, nama: "[NAMA ANGGOTA 2 MENYUSUL]", nim: "[NIM MENYUSUL]", peran: "Anggota Kelompok 1" },
-      { id: 3, nama: "[NAMA ANGGOTA 3 MENYUSUL]", nim: "[NIM MENYUSUL]", peran: "Anggota Kelompok 1" },
-      { id: 4, nama: "[NAMA ANGGOTA 4 MENYUSUL]", nim: "[NIM MENYUSUL]", peran: "Anggota Kelompok 1" },
-      { id: 5, nama: "[NAMA ANGGOTA 5 MENYUSUL]", nim: "[NIM MENYUSUL]", peran: "Anggota Kelompok 1" }
+      { id: 1, nama: "Animas Sidrotul Azizah", nim: "233141020", peran: "Anggota Kelompok 1" },
+      { id: 2, nama: "Nurul Istiqomah", nim: "233141014", peran: "Anggota Kelompok 1" },
+      { id: 3, nama: "Ngaida Risdiana", nim: "233141034", peran: "Anggota Kelompok 1" },
+      { id: 4, nama: "Farah Sabita Tasya", nim: "233141023", peran: "Anggota Kelompok 1" },
+      { id: 5, nama: "Nurul Salsabila", nim: "233141035", peran: "Anggota Kelompok 1" }
     ]
   }
 };
