@@ -18,4 +18,5 @@ Media pembelajaran web interaktif bertema petualangan Bolang untuk mata pelajara
 - **Bacakan**: Narasi suara bahasa Indonesia (Web Speech API) untuk membacakan isi halaman aktif.
 
 ## Cara Menjalankan
-Buka langsung file `index.html` di browser modern, atau aktifkan **GitHub Pages** pada branch `main` folder root (`/`) untuk membagikannya secara daring.
+- **Versi Web**: Buka langsung file `index.html` di browser modern, atau deploy ke Vercel / GitHub Pages dari branch `main` folder root (`/`).
+- **Versi APK Android (Offline)**: Dibangun otomatis lewat GitHub Actions (`Capacitor Android`) dari folder `android-app/`. File siap instal tersedia di halaman **Releases** (`Bolang-Petualang-IPAS-Kelas3.apk`).

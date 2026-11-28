@@ -1,0 +1,79 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "styles.css"
+      - "data.js"
+      - "app.js"
+      - "assets/**"
+      - "android-app/**"
+      - ".github/workflows/build-apk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: "android-app/package-lock.json"
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Accept Android SDK licenses
+        run: yes | sdkmanager --licenses >/dev/null || true
+
+      - name: Install Capacitor dependencies and sync web assets
+        working-directory: android-app
+        run: |
+          npm ci
+          npm run sync:android
+
+      - name: Build Android APK (Debug Signed)
+        working-directory: android-app/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Prepare named APK file
+        run: |
+          cp android-app/android/app/build/outputs/apk/debug/app-debug.apk Bolang-Petualang-IPAS-Kelas3.apk
+          ls -lh Bolang-Petualang-IPAS-Kelas3.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Bolang-Petualang-IPAS-Kelas3-APK
+          path: Bolang-Petualang-IPAS-Kelas3.apk
+          retention-days: 30
+
+      - name: Publish direct-download APK Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view apk-latest >/dev/null 2>&1; then
+            gh release upload apk-latest Bolang-Petualang-IPAS-Kelas3.apk --clobber
+          else
+            gh release create apk-latest Bolang-Petualang-IPAS-Kelas3.apk \
+              --title "Bolang Petualang IPAS Kelas III (APK Android)" \
+              --notes "File APK offline resmi Media Pembelajaran IPAS Kelas III (Bab 5 dan Bab 6) Kelompok 1 PGMI 7A, UIN Raden Mas Said Surakarta. Unduh Bolang-Petualang-IPAS-Kelas3.apk lalu instal di HP atau tablet Android."
+          fi

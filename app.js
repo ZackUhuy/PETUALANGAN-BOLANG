@@ -71,6 +71,7 @@
   let bgmTimer = null;
   let bgmStep = 0;
   let lastDrawerTrigger = null;
+  let narrationToken = 0;
 
   const BGM_MELODY = [
     523.25, 659.25, 783.99, 659.25,
@@ -208,7 +209,24 @@
     if (span) span.textContent = state.isSpeaking ? "Stop" : "Bacakan";
   }
 
+  function getNativeTts() {
+    const cap = window.Capacitor;
+    if (cap && typeof cap.isNativePlatform === "function" && cap.isNativePlatform() && cap.Plugins && cap.Plugins.TextToSpeech) {
+      return cap.Plugins.TextToSpeech;
+    }
+    return null;
+  }
+
   function stopNarration(shouldSync = false) {
+    narrationToken += 1;
+    const nativeTts = getNativeTts();
+    if (nativeTts && typeof nativeTts.stop === "function") {
+      try {
+        nativeTts.stop().catch(() => {});
+      } catch {
+        // Abaikan bila TTS natif tidak aktif.
+      }
+    }
     if ("speechSynthesis" in window) {
       try {
         window.speechSynthesis.cancel();
@@ -273,13 +291,43 @@
   }
 
   function toggleNarration() {
+    if (state.isSpeaking) {
+      stopNarration(true);
+      return;
+    }
+    const nativeTts = getNativeTts();
+    if (nativeTts && typeof nativeTts.speak === "function") {
+      state.audioNotice = "";
+      const myToken = ++narrationToken;
+      state.isSpeaking = true;
+      syncReadButtonState();
+      nativeTts
+        .speak({
+          text: getCurrentNarrationText(),
+          lang: "id-ID",
+          rate: 0.96,
+          pitch: 1.05,
+          volume: 1.0,
+          category: "ambient"
+        })
+        .then(() => {
+          if (myToken === narrationToken) {
+            state.isSpeaking = false;
+            syncReadButtonState();
+          }
+        })
+        .catch(() => {
+          if (myToken === narrationToken) {
+            state.isSpeaking = false;
+            state.audioNotice = "Layanan baca suara belum tersedia di perangkat ini. Kamu tetap bisa memakai efek suara dan musik.";
+            renderCurrentView();
+          }
+        });
+      return;
+    }
     if (!("speechSynthesis" in window) || typeof window.SpeechSynthesisUtterance === "undefined") {
       state.audioNotice = "Browser ini belum mendukung baca suara otomatis. Kamu tetap bisa memakai efek suara dan musik.";
       renderCurrentView();
-      return;
-    }
-    if (state.isSpeaking) {
-      stopNarration(true);
       return;
     }
     state.audioNotice = "";
@@ -2147,6 +2195,27 @@
     const drawerBackdrop = document.getElementById("drawer-backdrop");
     if (drawerClose) drawerClose.addEventListener("click", () => closeDrawer(true));
     if (drawerBackdrop) drawerBackdrop.addEventListener("click", () => closeDrawer(true));
+
+    // Tangani tombol Back fisik Android saat berjalan sebagai APK Capacitor
+    const capApp = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+    if (capApp && typeof capApp.addListener === "function") {
+      capApp.addListener("backButton", () => {
+        const drawer = document.getElementById("mobile-drawer");
+        if (drawer && drawer.classList.contains("is-open")) {
+          closeDrawer(false);
+          return;
+        }
+        if (state.route === "cover") {
+          if (typeof capApp.exitApp === "function") capApp.exitApp();
+          return;
+        }
+        if (state.route === "menu") {
+          navigateTo("cover");
+          return;
+        }
+        navigateTo("menu");
+      });
+    }
 
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") { closeDrawer(true); return; }

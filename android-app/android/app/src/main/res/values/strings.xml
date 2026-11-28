@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Bolang Petualang</string>
+    <string name="title_activity_main">Bolang Petualang</string>
+    <string name="package_name">id.pgmi7a.bolangpetualang</string>
+    <string name="custom_url_scheme">id.pgmi7a.bolangpetualang</string>
+</resources>

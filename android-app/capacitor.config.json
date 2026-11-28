@@ -1,0 +1,12 @@
+{
+  "appId": "id.pgmi7a.bolangpetualang",
+  "appName": "Bolang Petualang",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#5EC8F8",
+    "allowMixedContent": false
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}
